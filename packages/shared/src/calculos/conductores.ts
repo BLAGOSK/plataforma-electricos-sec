@@ -2,31 +2,34 @@
  * Dimensionamiento de conductores de baja tensión (módulo puro, sin dependencias de UI).
  *
  * Criterios (se toma la mayor sección que exija cada uno):
- *  1. Capacidad de corriente: Iz · ft · fa ≥ Ib (IEC 60364-5-52, tablas de NCh Elec 4/2003 · RIC N°04).
+ *  1. Capacidad de corriente: Ic = It · fn · ft ≥ Ib (RIC N°04, §6.2.6 y tablas Nº4.4, Nº4.6 y Nº4.7).
  *  2. Caída de tensión: ΔV % ≤ límite (RIC N°03 / NCh Elec 4/2003).
  *  3. Coordinación con la protección: Ib ≤ In ≤ Iz (IEC 60364-4-43 §433.1). Opcional.
  *  4. Esfuerzo térmico de cortocircuito: S ≥ Icc·√t / k (IEC 60364-4-43 §434.5.2). Opcional.
  *
- * Portado desde la calculadora «ABSolute Conductor» v1.0.3.
+ * Portado desde la calculadora «ABSolute Conductor» v1.0.3; tablas según RIC N°04 (conductores de cobre).
  */
-import { ErrorCalculo, interpolarTabla } from './interpolacion';
+import { ErrorCalculo } from './interpolacion';
 import {
-  AMPACIDAD,
+  AMPACIDAD_RIC,
+  CLASE_TEMPERATURA,
   CORRIENTES_PROTECCION,
-  FACTOR_AGRUPAMIENTO_AIRE,
-  FACTOR_AGRUPAMIENTO_SUELO,
-  FACTOR_TEMPERATURA_AIRE,
-  FACTOR_TEMPERATURA_SUELO,
+  FACTOR_CANTIDAD_RIC,
+  FACTOR_TEMPERATURA_RIC,
   K_CORTOCIRCUITO,
+  METODOS_ENTERRADOS,
   reactanciaOhmKm,
-  RESISTIVIDAD,
-  SECCIONES_MM2,
+  RESISTIVIDAD_COBRE,
+  SECCIONES_RIC,
+  type SeccionNormalizada,
 } from './conductoresTablas';
 
 export type SistemaElectrico = 'monofasico' | 'bifasico' | 'trifasico';
-export type MaterialConductor = 'Cu' | 'Al';
-export type Aislacion = 'PVC70' | 'PVC75' | 'XLPE90';
-export type MetodoInstalacion = 'A1' | 'A2' | 'B1' | 'B2' | 'C' | 'D' | 'E' | 'F';
+/** Aislación por temperatura de servicio: 70 °C (H07V, THWN…), 90 °C termoplástica (THHN) o 90 °C termoestable (RV-K, RZ1-K). */
+export type Aislacion = 'T70' | 'T90_TERMOPLASTICO' | 'T90_TERMOESTABLE';
+export type MetodoInstalacion = 'A1' | 'A2' | 'B1' | 'B2' | 'D1' | 'D2' | 'E' | 'F';
+/** Serie de secciones a evaluar: milimétrica (IEC) o AWG/kcmil. */
+export type SerieSecciones = 'mm2' | 'awg';
 
 export interface DatosConductor {
   sistema: SistemaElectrico;
@@ -40,12 +43,15 @@ export interface DatosConductor {
   factorDemanda: number;
   /** Factor de arranque / servicio (motores 1,25 · servicio continuo 1,15 · general 1,0). */
   factorServicio: number;
-  material: MaterialConductor;
   aislacion: Aislacion;
   metodo: MetodoInstalacion;
-  /** Número de circuitos agrupados (incluido este). */
-  circuitosAgrupados: number;
-  /** Temperatura ambiente (°C): aire, o suelo en el método D. */
+  serie: SerieSecciones;
+  /**
+   * Conductores activos en el mismo ducto (tabla Nº4.6). No se cuenta el neutro de un
+   * circuito trifásico ni el conductor de protección. Hasta 3 → fn = 1.
+   */
+  conductoresActivos: number;
+  /** Temperatura ambiente (°C): aire, o suelo en los métodos D1 y D2. */
   temperatura: number;
   /** Longitud del tramo (m). */
   longitud: number;
@@ -58,10 +64,13 @@ export interface DatosConductor {
 }
 
 export interface FilaSeccion {
+  /** Sección nominal (mm²). */
   seccion: number;
-  /** Capacidad de corriente de tabla (A). */
-  izTabla: number;
-  /** Capacidad corregida Iz·ft·fa (A). */
+  /** Calibre AWG/kcmil, o null en la serie milimétrica. */
+  awg: string | null;
+  /** Capacidad de corriente de tabla It (A); null si la tabla no la indica. */
+  izTabla: number | null;
+  /** Capacidad corregida Ic = It·fn·ft (A). */
   izCorregida: number;
   /** Caída de tensión con la corriente de diseño (%). */
   caidaPct: number;
@@ -79,17 +88,19 @@ export interface ResultadoConductor {
   corrienteCarga: number;
   /** Corriente de diseño Ib = I·fd·fs (A). */
   corrienteDiseno: number;
+  /** Factor ft (tabla Nº4.7). */
   factorTemperatura: number;
-  factorAgrupamiento: number;
+  /** Factor fn (tabla Nº4.6). */
+  factorCantidad: number;
   factorTotal: number;
-  /** Corriente mínima de tabla Ib / (ft·fa) (A). */
+  /** Corriente mínima de tabla Ib / (fn·ft) (A). */
   corrienteMinimaTabla: number;
   senoFi: number;
   /** Protección normalizada inmediatamente superior a Ib (A), si se verifica. */
   proteccionSugerida: number | null;
   /** Sección mínima por cortocircuito, sin normalizar (mm²). */
   seccionMinimaCortocircuito: number | null;
-  /** Sección mínima normalizada por cada criterio (null = mayor a 300 mm² o no aplica). */
+  /** Sección mínima normalizada por cada criterio (null = mayor que la última de la serie o no aplica). */
   seccionPorAmpacidad: number | null;
   seccionPorCaida: number | null;
   seccionPorProteccion: number | null;
@@ -120,8 +131,14 @@ export function validarDatosConductor(d: DatosConductor): void {
   if (!(d.factorPotencia > 0 && d.factorPotencia <= 1)) throw new ErrorCalculo('El factor de potencia debe estar entre 0 y 1.');
   if (!(d.factorDemanda > 0 && d.factorDemanda <= 1)) throw new ErrorCalculo('El factor de demanda debe estar entre 0 y 1.');
   if (!(d.factorServicio >= 1 && d.factorServicio <= 2)) throw new ErrorCalculo('El factor de arranque / servicio debe estar entre 1 y 2.');
-  if (!Number.isInteger(d.circuitosAgrupados) || d.circuitosAgrupados < 1) throw new ErrorCalculo('El número de circuitos agrupados debe ser un entero mayor o igual a 1.');
+  if (!Number.isInteger(d.conductoresActivos) || d.conductoresActivos < 1) throw new ErrorCalculo('La cantidad de conductores activos debe ser un entero mayor o igual a 1.');
   if (!Number.isFinite(d.temperatura)) throw new ErrorCalculo('Ingresa la temperatura ambiente.');
+  if (d.temperatura > 60) throw new ErrorCalculo('La tabla Nº4.7 del RIC N°04 llega hasta 60 °C; sobre esa temperatura no hay factor de corrección.');
+  const clase = CLASE_TEMPERATURA[d.aislacion];
+  if (!clase) throw new ErrorCalculo('Tipo de aislación inválido.');
+  if (!AMPACIDAD_RIC[clase][d.metodo]) {
+    throw new ErrorCalculo(`La tabla Nº4.4 no indica el método ${d.metodo} para cables de ${clase} °C. Elige otro método o un cable de 90 °C.`);
+  }
   exigirPositivo(d.longitud, 'La longitud');
   exigirPositivo(d.caidaMaxima, 'La caída de tensión máxima');
   if (d.cortocircuito) {
@@ -133,6 +150,31 @@ export function validarDatosConductor(d: DatosConductor): void {
 /** Protección normalizada más pequeña con In ≥ Ib, o null si supera la mayor de la serie. */
 export function proteccionNormalizada(corriente: number): number | null {
   return CORRIENTES_PROTECCION.find((i) => i >= corriente) ?? null;
+}
+
+/** Factor ft de la tabla Nº4.7 (por tramos de temperatura; se usa el tramo que contiene el valor). */
+export function factorTemperaturaRic(aislacion: Aislacion, metodo: MetodoInstalacion, temperatura: number): number {
+  const clase = CLASE_TEMPERATURA[aislacion];
+  const columna = clase === 70 ? 1 : METODOS_ENTERRADOS.includes(metodo) ? 3 : 2;
+  const fila = FACTOR_TEMPERATURA_RIC.find(([max]) => temperatura <= max) ?? FACTOR_TEMPERATURA_RIC[FACTOR_TEMPERATURA_RIC.length - 1]!;
+  return fila[columna]!;
+}
+
+/** Factor fn de la tabla Nº4.6 por cantidad de conductores activos en un mismo ducto. */
+export function factorCantidadRic(conductores: number): number {
+  return FACTOR_CANTIDAD_RIC.find(([max]) => conductores <= max)![1];
+}
+
+/** Secciones de la serie elegida. */
+export function seccionesSerie(serie: SerieSecciones): SeccionNormalizada[] {
+  return SECCIONES_RIC.filter((s) => (serie === 'awg' ? s.awg !== null : s.awg === null));
+}
+
+/** Etiqueta de una sección: «2,5 mm²» o «AWG 14 (2,08 mm²)» / «250 kcmil (126,7 mm²)». */
+export function etiquetaSeccion(mm2: number, awg: string | null): string {
+  const m = `${mm2.toLocaleString('es-CL', { maximumFractionDigits: 2 })} mm²`;
+  if (!awg) return m;
+  return Number(awg) >= 250 ? `${awg} kcmil (${m})` : `AWG ${awg} (${m})`;
 }
 
 export function calcularConductor(d: DatosConductor): ResultadoConductor {
@@ -148,46 +190,42 @@ export function calcularConductor(d: DatosConductor): ResultadoConductor {
     d.entrada.tipo === 'potencia' ? (d.entrada.potenciaKw * 1000) / (factorCorriente * d.tension * fp) : d.entrada.corriente;
   const corrienteDiseno = corrienteCarga * d.factorDemanda * d.factorServicio;
 
-  const enSuelo = d.metodo === 'D';
-  const tablaFt = enSuelo ? FACTOR_TEMPERATURA_SUELO[d.aislacion] : FACTOR_TEMPERATURA_AIRE[d.aislacion];
-  const factorTemperatura = interpolarTabla(tablaFt, d.temperatura);
-  const factorAgrupamiento = interpolarTabla(enSuelo ? FACTOR_AGRUPAMIENTO_SUELO : FACTOR_AGRUPAMIENTO_AIRE, d.circuitosAgrupados);
-  const factorTotal = factorTemperatura * factorAgrupamiento;
+  const clase = CLASE_TEMPERATURA[d.aislacion];
+  const factorTemperatura = factorTemperaturaRic(d.aislacion, d.metodo, d.temperatura);
+  const factorCantidad = factorCantidadRic(d.conductoresActivos);
+  const factorTotal = factorTemperatura * factorCantidad;
 
-  const tMin = Math.min(...Object.keys(tablaFt).map(Number));
-  const tMax = Math.max(...Object.keys(tablaFt).map(Number));
-  if (d.temperatura < tMin || d.temperatura > tMax) {
-    advertencias.push(`Temperatura fuera del rango tabulado (${tMin}–${tMax} °C para ${d.aislacion}); se usó el factor del extremo de la tabla.`);
-  }
-  const nMax = Math.max(...Object.keys(enSuelo ? FACTOR_AGRUPAMIENTO_SUELO : FACTOR_AGRUPAMIENTO_AIRE).map(Number));
-  if (d.circuitosAgrupados > nMax) advertencias.push(`Más de ${nMax} circuitos agrupados: se usó el factor del extremo de la tabla.`);
+  if (d.temperatura < 5) advertencias.push('Temperatura bajo 5 °C: se usó el primer tramo de la tabla Nº4.7 (5–10 °C).');
+  if (d.metodo === 'F') advertencias.push('La tabla Nº4.7 no indica una columna para el método F; se usó la de los métodos A1, A2, B1, B2 y E.');
+  if (d.sistema === 'trifasico' && d.conductoresActivos < 3) advertencias.push('Un circuito trifásico tiene al menos 3 conductores activos; revisa la cantidad ingresada.');
 
   const proteccionSugerida = d.verificarProteccion ? proteccionNormalizada(corrienteDiseno) : null;
   if (d.verificarProteccion && proteccionSugerida === null) {
     advertencias.push(`La corriente de diseño supera la mayor protección normalizada considerada (${CORRIENTES_PROTECCION.at(-1)} A).`);
   }
 
-  const k = K_CORTOCIRCUITO[d.material][d.aislacion];
+  const k = K_CORTOCIRCUITO[d.aislacion];
   const seccionMinimaCortocircuito = d.cortocircuito ? (d.cortocircuito.corrienteKa * 1000 * Math.sqrt(d.cortocircuito.tiempoS)) / k : null;
 
-  const tablaIz = AMPACIDAD[d.metodo][d.material][d.aislacion];
-  const rho = RESISTIVIDAD[d.material][d.aislacion];
-  const filas: FilaSeccion[] = SECCIONES_MM2.map((seccion, i) => {
-    const izTabla = tablaIz[i]!;
-    const izCorregida = izTabla * factorTotal;
+  const tablaIz = AMPACIDAD_RIC[clase][d.metodo]!;
+  const rho = RESISTIVIDAD_COBRE[clase];
+  const filas: FilaSeccion[] = seccionesSerie(d.serie).map(({ mm2: seccion, awg }) => {
+    const izTabla = tablaIz[SECCIONES_RIC.findIndex((s) => s.mm2 === seccion)] ?? null;
+    const izCorregida = (izTabla ?? 0) * factorTotal;
     const r = (rho * d.longitud) / seccion;
     const x = (reactanciaOhmKm(seccion) * d.longitud) / 1000;
     const caidaV = factorCaida * corrienteDiseno * (r * fp + x * senoFi);
     const caidaPct = (caidaV / d.tension) * 100;
     return {
       seccion,
+      awg,
       izTabla,
       izCorregida,
       caidaV,
       caidaPct,
-      cumpleAmpacidad: izCorregida >= corrienteDiseno,
+      cumpleAmpacidad: izTabla !== null && izCorregida >= corrienteDiseno,
       cumpleCaida: caidaPct <= d.caidaMaxima,
-      cumpleProteccion: d.verificarProteccion ? proteccionSugerida !== null && izCorregida >= proteccionSugerida : null,
+      cumpleProteccion: d.verificarProteccion ? izTabla !== null && proteccionSugerida !== null && izCorregida >= proteccionSugerida : null,
       cumpleCortocircuito: seccionMinimaCortocircuito !== null ? seccion >= seccionMinimaCortocircuito : null,
     };
   });
@@ -203,14 +241,16 @@ export function calcularConductor(d: DatosConductor): ResultadoConductor {
       (f) => f.cumpleAmpacidad && f.cumpleCaida && f.cumpleProteccion !== false && f.cumpleCortocircuito !== false,
     ) ?? null;
   if (!seleccion) {
-    advertencias.push('Ninguna sección hasta 300 mm² cumple todos los criterios: evalúa conductores en paralelo, otro método de instalación o reducir la longitud.');
+    advertencias.push(
+      `Ninguna sección de la serie (hasta ${d.serie === 'awg' ? '500 kcmil' : '300 mm²'}) cumple todos los criterios: evalúa conductores en paralelo (RIC N°04 §5.28, sobre 50 mm²), otro método de instalación o reducir la longitud.`,
+    );
   }
 
   return {
     corrienteCarga,
     corrienteDiseno,
     factorTemperatura,
-    factorAgrupamiento,
+    factorCantidad,
     factorTotal,
     corrienteMinimaTabla: corrienteDiseno / factorTotal,
     senoFi,

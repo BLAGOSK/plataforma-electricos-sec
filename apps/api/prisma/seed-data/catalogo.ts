@@ -327,10 +327,10 @@ export const extensiones = [
     nombre: 'Dimensionamiento de conductores',
     descripcionCorta: 'Sección de conductores por capacidad de corriente, caída de tensión, protección y cortocircuito (NCh Elec 4/2003 · RIC).',
     descripcion:
-      'Calcula la sección de alimentadores y circuitos a partir de la potencia o corriente de diseño, considerando el método de instalación, la temperatura, la agrupación de circuitos, la caída de tensión, la coordinación con la protección y el esfuerzo térmico de cortocircuito. Incluye listado de circuitos exportable y conversor mm² ↔ AWG.',
+      'Calcula la sección de alimentadores y circuitos a partir de la potencia o corriente de diseño, según el RIC N°04 (método de instalación, temperatura y cantidad de conductores), la caída de tensión, la coordinación con la protección y el esfuerzo térmico de cortocircuito. Incluye listado de circuitos exportable y conversor mm² ↔ AWG.',
     caracteristicas: [
-      'Sistemas monofásicos, bifásicos y trifásicos; cobre o aluminio',
-      'Métodos de instalación A1 a F con factores de temperatura y agrupamiento',
+      'Sistemas monofásicos, bifásicos y trifásicos; cobre en series mm² y AWG',
+      'Tabla Nº4.4 del RIC N°04 (métodos A1 a F) con factores fn y ft',
       'Verificación de caída de tensión, protección (Ib ≤ In ≤ Iz) y cortocircuito',
       'Listado de circuitos exportable a Excel y conversor mm² ↔ AWG',
     ],

@@ -43,7 +43,7 @@ Frontend completo con datos simulados: autenticación por rol, proyectos con con
 ## Fase 6 — Lógica real de las extensiones
 
 - Implementar los cálculos como módulos puros con **pruebas unitarias** y casos validados por ingenieros:
-  1. Dimensionamiento de conductores (capacidad de corriente, factores de corrección por temperatura y agrupamiento según la normativa vigente). ✅ Implementado en `@electricos/shared` (tablas pendientes de validación, ver `docs/extensiones/calculadora-conductores.md`).
+  1. Dimensionamiento de conductores (capacidad de corriente, factores de corrección por temperatura y agrupamiento según la normativa vigente). ✅ Implementado en `@electricos/shared` con las tablas Nº4.4, 4.6 y 4.7 del RIC N°04 (ver `docs/extensiones/calculadora-conductores.md`).
   2. Caída de tensión (monofásica/trifásica, por tramos).
   3. Corriente de cortocircuito (impedancias de red, transformador y conductores; verificación de poder de corte).
   4. Cálculo de alumbrado (método de lúmenes y/o cálculo punto por punto, curvas fotométricas IES/LDT, malla de cálculo e isolíneas).

@@ -2,8 +2,8 @@ import { FileDown, ListChecks, Trash2 } from 'lucide-react';
 import { NOMBRE_SISTEMA } from '@electricos/shared';
 import { Button, Card, CardBody, CardHeader, EmptyState, Table, TBody, Td, Th, THead, Tr } from '@/components/ui';
 import { descargarCsv, fechaArchivo } from '../../utils/exportarCsv';
-import { fmt, fmtSeccion } from '../../utils/numeros';
-import type { CircuitoGuardado } from './constantes';
+import { fmt } from '../../utils/numeros';
+import { AISLACION_CORTA, textoSeccion, type CircuitoGuardado } from './constantes';
 import { filasCsvCircuitos } from './csv';
 
 interface Props {
@@ -66,11 +66,11 @@ export function ListadoCircuitos({ circuitos, onEliminar, onVaciar }: Props) {
                     {NOMBRE_SISTEMA[d.sistema]} · {fmt(d.tension, 0)} V
                   </Td>
                   <Td className="whitespace-nowrap">
-                    {d.material} / {d.aislacion} / {d.metodo}
+                    Cu {AISLACION_CORTA[d.aislacion]} / {d.metodo}
                   </Td>
                   <Td>{fmt(d.longitud, 0)} m</Td>
                   <Td className="whitespace-nowrap">{fmt(r.corrienteDiseno, 1)} A</Td>
-                  <Td className="font-semibold text-slate-900">{fmtSeccion(r.seccionRecomendada)} mm²</Td>
+                  <Td className="whitespace-nowrap font-semibold text-slate-900">{textoSeccion(r.seccionRecomendada)}</Td>
                   <Td className="whitespace-nowrap">{fmt(r.seleccion?.caidaPct, 2)} %</Td>
                   <Td>{r.proteccionSugerida ? `${r.proteccionSugerida} A` : '—'}</Td>
                   <Td>

@@ -1,25 +1,28 @@
 import { useState, type ReactNode } from 'react';
 import { CheckCircle2, ListPlus, MinusCircle, XCircle } from 'lucide-react';
-import { calcularConductor, ErrorCalculo, K_CORTOCIRCUITO, NOMBRE_SISTEMA, type DatosConductor, type ResultadoConductor } from '@electricos/shared';
+import { calcularConductor, ErrorCalculo, K_CORTOCIRCUITO, metodosDisponibles, NOMBRE_SISTEMA, type Aislacion, type DatosConductor, type ResultadoConductor, type SistemaElectrico } from '@electricos/shared';
 import { Alert, Button, Input, Select, Switch, Table, TBody, Td, Th, THead, Tr } from '@/components/ui';
 import { ReferencialAviso } from '@/components/ReferencialAviso';
 import { cn } from '@/utils/cn';
 import { HerramientaLayout, Indicador } from '../../components/HerramientaLayout';
 import { descargarCsv, fechaArchivo } from '../../utils/exportarCsv';
-import { fmt, fmtSeccion } from '../../utils/numeros';
+import { fmt } from '../../utils/numeros';
 import { filasCsvCircuitos } from './csv';
 import {
   aDatosConductor,
+  AISLACION_CORTA,
+  CONDUCTORES_POR_SISTEMA,
   DESCRIPCION_METODO,
   FORMULARIO_INICIAL,
   OPCIONES_AISLACION,
   OPCIONES_CAIDA,
-  OPCIONES_MATERIAL,
-  OPCIONES_METODO,
+  OPCIONES_SERIE,
   OPCIONES_SISTEMA,
   OPCIONES_TIPO_CARGA,
   OPCIONES_TIPO_CIRCUITO,
+  opcionesMetodo,
   PRESET_TIPO_CARGA,
+  textoSeccion,
   type FormularioConductor,
   type IdentificacionCircuito,
   type TipoCarga,
@@ -60,6 +63,19 @@ export function CalculadoraConductores({ proyectoNombre, onGuardar }: Props) {
     const preset = PRESET_TIPO_CARGA[tipo];
     setF((prev) => ({ ...prev, tipoCarga: tipo, factorServicio: preset.factorServicio, factorPotencia: preset.factorPotencia ?? prev.factorPotencia }));
   };
+
+  const cambiarSistema = (e: { target: { value: string } }) => {
+    const sistema = e.target.value as SistemaElectrico;
+    setF((prev) => ({ ...prev, sistema, conductoresActivos: CONDUCTORES_POR_SISTEMA[sistema] }));
+  };
+
+  const cambiarAislacion = (e: { target: { value: string } }) => {
+    const aislacion = e.target.value as Aislacion;
+    const metodos = metodosDisponibles(aislacion);
+    setF((prev) => ({ ...prev, aislacion, metodo: metodos.includes(prev.metodo) ? prev.metodo : metodos[0]! }));
+  };
+
+  const enterrado = f.metodo === 'D1' || f.metodo === 'D2';
 
   const calcular = (): string | null => {
     try {
@@ -108,7 +124,7 @@ export function CalculadoraConductores({ proyectoNombre, onGuardar }: Props) {
 
           <Seccion titulo="1. Datos de la carga">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Select label="Sistema" value={f.sistema} onChange={set('sistema')} opciones={OPCIONES_SISTEMA} />
+              <Select label="Sistema" value={f.sistema} onChange={cambiarSistema} opciones={OPCIONES_SISTEMA} />
               <Input
                 label="Tensión"
                 sufijo="V"
@@ -140,17 +156,37 @@ export function CalculadoraConductores({ proyectoNombre, onGuardar }: Props) {
 
           <Seccion titulo="2. Conductor y canalización">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Select label="Material" value={f.material} onChange={set('material')} opciones={OPCIONES_MATERIAL} />
-              <Select label="Aislación" value={f.aislacion} onChange={set('aislacion')} opciones={OPCIONES_AISLACION} />
-              <Select label="Método de instalación" value={f.metodo} onChange={set('metodo')} opciones={OPCIONES_METODO} containerClassName="sm:col-span-2" hint={DESCRIPCION_METODO[f.metodo]} />
-              <Input label="Circuitos agrupados" value={f.circuitosAgrupados} onChange={set('circuitosAgrupados')} inputMode="numeric" hint="Incluido este circuito" />
+              <Select
+                label="Aislación (conductor de cobre)"
+                value={f.aislacion}
+                onChange={cambiarAislacion}
+                opciones={OPCIONES_AISLACION}
+                containerClassName="sm:col-span-2"
+                hint={f.aislacion === 'T70' ? 'Para 70 °C la tabla Nº4.4 solo indica los métodos A1, B1 y E.' : undefined}
+              />
+              <Select
+                label="Método de instalación"
+                value={f.metodo}
+                onChange={set('metodo')}
+                opciones={opcionesMetodo(f.aislacion)}
+                containerClassName="sm:col-span-2"
+                hint={DESCRIPCION_METODO[f.metodo]}
+              />
+              <Select label="Serie de secciones" value={f.serie} onChange={set('serie')} opciones={OPCIONES_SERIE} />
               <Input
-                label={f.metodo === 'D' ? 'Temperatura del suelo' : 'Temperatura ambiente'}
+                label="Conductores activos en el ducto"
+                value={f.conductoresActivos}
+                onChange={set('conductoresActivos')}
+                inputMode="numeric"
+                hint="Sin contar el neutro de un trifásico ni la tierra (tabla Nº4.6)"
+              />
+              <Input
+                label={enterrado ? 'Temperatura del suelo' : 'Temperatura ambiente'}
                 sufijo="°C"
                 value={f.temperatura}
                 onChange={set('temperatura')}
                 inputMode="decimal"
-                hint={f.metodo === 'D' ? 'Base de la tabla: 20 °C' : 'Base de la tabla: 30 °C'}
+                hint={enterrado ? 'Base de la tabla: 20 °C (tabla Nº4.7)' : 'Base de la tabla: 30 °C (tabla Nº4.7)'}
               />
               <Input label="Longitud del tramo" sufijo="m" value={f.longitud} onChange={set('longitud')} inputMode="decimal" />
             </div>
@@ -189,16 +225,16 @@ export function CalculadoraConductores({ proyectoNombre, onGuardar }: Props) {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Indicador label="Corriente de la carga" valor={fmt(r.corrienteCarga, 2)} unidad="A" />
               <Indicador label="Corriente de diseño Ib" valor={fmt(r.corrienteDiseno, 2)} unidad="A" />
-              <Indicador label="ft × fa" valor={fmt(r.factorTotal, 3)} />
+              <Indicador label="fn × ft" valor={fmt(r.factorTotal, 3)} />
               <Indicador label="I mínima de tabla" valor={fmt(r.corrienteMinimaTabla, 1)} unidad="A" />
             </div>
             <p className="text-xs text-slate-500">
-              {NOMBRE_SISTEMA[d.sistema]} · {fmt(d.tension, 0)} V · cos φ {fmt(d.factorPotencia, 2)} · ft {fmt(r.factorTemperatura, 3)} ({fmt(d.temperatura, 0)} °C) · fa {fmt(r.factorAgrupamiento, 3)} (
-              {d.circuitosAgrupados} circ.) · {d.material} / {d.aislacion} / método {d.metodo}
+              {NOMBRE_SISTEMA[d.sistema]} · {fmt(d.tension, 0)} V · cos φ {fmt(d.factorPotencia, 2)} · ft {fmt(r.factorTemperatura, 2)} ({fmt(d.temperatura, 0)} °C) · fn {fmt(r.factorCantidad, 2)} ({d.conductoresActivos}{' '}
+              cond.) · Cu {AISLACION_CORTA[d.aislacion]} · método {d.metodo}
             </p>
 
             <div className="grid grid-cols-2 gap-3">
-              <Indicador label="Sección recomendada" valor={fmtSeccion(r.seccionRecomendada)} unidad="mm²" destacado estado={r.seccionRecomendada === null ? 'error' : undefined} />
+              <Indicador label="Sección recomendada" valor={textoSeccion(r.seccionRecomendada)} destacado estado={r.seccionRecomendada === null ? 'error' : undefined} />
               <Indicador
                 label="Protección sugerida"
                 valor={r.proteccionSugerida !== null ? String(r.proteccionSugerida) : '—'}
@@ -214,7 +250,7 @@ export function CalculadoraConductores({ proyectoNombre, onGuardar }: Props) {
                 [`Por coordinación con protección (In = ${r.proteccionSugerida ?? '—'} A)`, r.seccionPorProteccion, !!d.verificarProteccion],
                 [
                   d.cortocircuito
-                    ? `Por cortocircuito (${fmt(d.cortocircuito.corrienteKa, 1)} kA · ${fmt(d.cortocircuito.tiempoS, 2)} s · k = ${K_CORTOCIRCUITO[d.material][d.aislacion]} → ${fmt(r.seccionMinimaCortocircuito, 1)} mm²)`
+                    ? `Por cortocircuito (${fmt(d.cortocircuito.corrienteKa, 1)} kA · ${fmt(d.cortocircuito.tiempoS, 2)} s · k = ${K_CORTOCIRCUITO[d.aislacion]} → ${fmt(r.seccionMinimaCortocircuito, 1)} mm²)`
                     : 'Por cortocircuito',
                   r.seccionPorCortocircuito,
                   !!d.cortocircuito,
@@ -224,14 +260,14 @@ export function CalculadoraConductores({ proyectoNombre, onGuardar }: Props) {
                 .map(([label, s]) => (
                   <div key={String(label)} className="flex items-center justify-between gap-4 px-3 py-2">
                     <dt className="text-slate-600">{label}</dt>
-                    <dd className="font-semibold text-slate-900">{fmtSeccion(s as number | null)} mm²</dd>
+                    <dd className="text-right font-semibold text-slate-900">{textoSeccion(s as number | null)}</dd>
                   </div>
                 ))}
               {r.seleccion && (
                 <div className="flex items-center justify-between gap-4 bg-brand-50/60 px-3 py-2">
                   <dt className="text-slate-600">Sección elegida</dt>
                   <dd className="text-slate-900">
-                    Iz corregida {fmt(r.seleccion.izCorregida, 1)} A · ΔV {fmt(r.seleccion.caidaPct, 2)} % ({fmt(r.seleccion.caidaV, 1)} V)
+                    Ic = {fmt(r.seleccion.izCorregida, 1)} A · ΔV {fmt(r.seleccion.caidaPct, 2)} % ({fmt(r.seleccion.caidaV, 1)} V)
                   </dd>
                 </div>
               )}
@@ -253,8 +289,8 @@ export function CalculadoraConductores({ proyectoNombre, onGuardar }: Props) {
                 <THead>
                   <tr>
                     <Th>Sección</Th>
-                    <Th>Iz tabla</Th>
-                    <Th>Iz corregida</Th>
+                    <Th>It tabla</Th>
+                    <Th>Ic corregida</Th>
                     <Th>ΔV</Th>
                     <Th className="text-center">Amp.</Th>
                     <Th className="text-center">ΔV</Th>
@@ -268,10 +304,11 @@ export function CalculadoraConductores({ proyectoNombre, onGuardar }: Props) {
                     return (
                       <Tr key={fila.seccion} className={cn(elegida && 'bg-brand-50/60 font-semibold')}>
                         <Td className="whitespace-nowrap">
-                          {fmtSeccion(fila.seccion)} mm²{elegida && ' ✓'}
+                          {textoSeccion(fila.seccion)}
+                          {elegida && ' ✓'}
                         </Td>
-                        <Td>{fmt(fila.izTabla, 1)} A</Td>
-                        <Td>{fmt(fila.izCorregida, 1)} A</Td>
+                        <Td className="whitespace-nowrap">{fila.izTabla === null ? '—' : `${fmt(fila.izTabla, 0)} A`}</Td>
+                        <Td className="whitespace-nowrap">{fila.izTabla === null ? '—' : `${fmt(fila.izCorregida, 1)} A`}</Td>
                         <Td className={cn('whitespace-nowrap', fila.cumpleCaida ? 'text-emerald-700' : 'text-red-600')}>{fmt(fila.caidaPct, 2)} %</Td>
                         <Td>
                           <span className="flex justify-center">
@@ -305,8 +342,8 @@ export function CalculadoraConductores({ proyectoNombre, onGuardar }: Props) {
             </div>
 
             <ReferencialAviso>
-              Capacidades de corriente según las tablas de la calculadora v1.0.3 (NCh Elec 4/2003 · RIC N°04 · IEC 60364-5-52), base 30 °C en aire / 20 °C en suelo. La caída de tensión
-              considera resistencia a temperatura de servicio y reactancia típica. Este resultado no reemplaza el proyecto eléctrico firmado por un profesional habilitado.
+              Capacidad de corriente según RIC N°04, tabla Nº4.4 (cobre, hasta tres conductores con carga), corregida con fn (tabla Nº4.6) y ft (tabla Nº4.7): Ic = It · fn · ft. La caída de
+              tensión considera resistencia a temperatura de servicio y reactancia típica. Este resultado no reemplaza el proyecto eléctrico firmado por un profesional habilitado.
             </ReferencialAviso>
           </>
         )

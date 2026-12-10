@@ -22,26 +22,40 @@ Los cálculos son **módulos puros** en `@electricos/shared` (sin DOM ni React),
 ## Qué cambió respecto de la v1.0.3
 
 - **Nuevo criterio de coordinación con la protección** (IEC 60364-4-43 §433.1): se elige el interruptor normalizado inmediatamente
-  superior a Ib y se exige `Iz ≥ In`. Activado por defecto; se puede desactivar. Ejemplo: 15 kW, 380 V, B2 → la v1.0.3 recomendaba 6 mm²
-  (Iz 31 A), pero con un automático de 32 A corresponde 10 mm².
+  superior a Ib y se exige `Ic ≥ In`. Activado por defecto; se puede desactivar.
 - Validación de datos de entrada con mensajes en español y advertencias cuando la temperatura o el n° de circuitos quedan fuera de las tablas.
 - Se eliminó la pantalla de inicio de sesión propia (usaba credenciales fijas en el código): el acceso lo controla la plataforma
   (extensión activa por usuario).
-- El selector «N° conductores activos» de la v1.0.3 no intervenía en el cálculo; se retiró para no inducir a error (ver pendientes).
+- El selector «N° conductores activos» de la v1.0.3 no intervenía en el cálculo; ahora define el factor fn de la tabla Nº4.6.
 - La exportación usa CSV compatible con Excel (separador `;`, coma decimal) en lugar de SheetJS desde CDN.
 - El listado se guarda en el navegador (`localStorage`); al implementar el guardado en el proyecto se moverá a la API.
 
-## Pendientes de validación normativa (importante)
+## Tablas normativas: RIC N°04
 
-Las tablas de capacidad de corriente se copiaron **tal cual** desde la v1.0.3 (`conductoresTablas.ts`) y deben revisarse contra
-RIC N°04 / IEC 60364-5-52 antes de usar los resultados en un proyecto. Observaciones encontradas al portarlas:
+Desde esta versión las capacidades de corriente **ya no son las de la v1.0.3**: se transcribieron desde el Pliego Técnico
+Normativo RIC N°04 (SEC) a `packages/shared/src/calculos/conductoresTablas.ts`:
 
-1. **Método D (enterrado):** los valores de cobre (22, 29, 38, 47, 63, 81, 104… A) coinciden con los de IEC 60364-5-52 para
-   **2 conductores cargados**. Para circuitos trifásicos (3 conductores cargados) la norma da valores ~17–20 % menores
-   (18, 24, 31, 39, 52, 67, 86… A). Hoy el cálculo trifásico enterrado puede sobrestimar la capacidad.
-2. **Métodos A1 y A2** tienen tablas idénticas; en IEC 60364-5-52 son distintas.
-3. Revisar en general si cada tabla corresponde a 2 o 3 conductores cargados. Lo correcto es tener ambos juegos y elegir según el
-   sistema (monofásico/bifásico = 2, trifásico = 3), reincorporando el selector de conductores cargados.
-4. Las curvas de IEC TR 60890 son lecturas de las figuras; la Ed. 2022 trae ecuaciones (Tablas 6–11) que podrían reemplazarlas.
+- **Tabla Nº4.4** (conductores de cobre aislados, hasta tres conductores con carga): 70 °C (H07V, H07Z1, THWN, NYIFY) para los
+  métodos A1, B1 y E; 90 °C (THHN, RV, RV-K, RZ1, RZ1-K) para A1, A2, B1, B2, D1, D2, E y F. Secciones milimétricas y AWG/kcmil.
+- **Tabla Nº4.6**: factor fn por cantidad de conductores activos en un mismo ducto (reemplaza el factor por circuitos agrupados).
+- **Tabla Nº4.7**: factor ft por tramos de temperatura (columnas 70 °C, 90 °C aire y 90 °C enterrado).
+- Capacidad corregida según §6.2.6: `Ic = It · fn · ft`.
 
-Cuando un ingeniero valide las tablas, basta con reemplazar los arreglos de `conductoresTablas.ts` y actualizar las pruebas.
+Consecuencias respecto de la v1.0.3:
+
+- Se eliminaron el aluminio (la tabla Nº4.4 es solo para cobre), el método C y el método D único (ahora D1 en ducto enterrado y
+  D2 directamente enterrado). La temperatura de servicio de 75 °C no existe en el RIC.
+- La tabla del RIC no separa 2 y 3 conductores cargados: entrega un solo valor para «hasta tres conductores con carga». Usarla en
+  circuitos monofásicos (2 conductores) es conservador.
+- k de cortocircuito según la aislación: 115 (70 °C), 100 (THHN, termoplástico 90 °C) y 143 (XLPE/EPR 90 °C), IEC 60364-4-43 Tabla 43A.
+- El método F no tiene columna en la tabla Nº4.7: se usa la de A1–E y se advierte al usuario.
+
+## Observaciones sobre el documento oficial
+
+Se respetaron los valores publicados, pero algunos se ven irregulares y conviene confirmarlos con la SEC o con la versión vigente:
+
+- 90 °C, D1: 1,5 mm² = 19 A y AWG 14 (2,08 mm²) = 30 A.
+- 90 °C, D2: 3,31 mm² = 39 A y 4 mm² = 59 A (salto de 51 %).
+- 90 °C, B1 y B2: AWG 14 y 2,5 mm² tienen el mismo valor (24 A).
+
+Las curvas de IEC TR 60890 son lecturas de las figuras; la Ed. 2022 trae ecuaciones (Tablas 6–11) que podrían reemplazarlas.

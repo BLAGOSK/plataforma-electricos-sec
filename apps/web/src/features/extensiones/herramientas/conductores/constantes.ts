@@ -1,10 +1,14 @@
 import {
+  CABLES_AISLACION,
   DESCRIPCION_METODO,
+  etiquetaSeccion,
+  metodosDisponibles,
+  SECCIONES_RIC,
   type Aislacion,
   type DatosConductor,
-  type MaterialConductor,
   type MetodoInstalacion,
   type ResultadoConductor,
+  type SerieSecciones,
   type SistemaElectrico,
 } from '@electricos/shared';
 import type { Opcion } from '@/types/common';
@@ -16,27 +20,35 @@ export const OPCIONES_SISTEMA: Opcion[] = [
   { value: 'bifasico', label: 'Bifásico (2Ø, dos fases)' },
 ];
 
-export const OPCIONES_MATERIAL: Opcion[] = [
-  { value: 'Cu', label: 'Cobre (Cu)' },
-  { value: 'Al', label: 'Aluminio (Al)' },
-];
-
 export const OPCIONES_AISLACION: Opcion[] = [
-  { value: 'PVC70', label: 'PVC 70 °C — THW-2, H07V' },
-  { value: 'PVC75', label: 'PVC 75 °C — THWN' },
-  { value: 'XLPE90', label: 'XLPE / EPR 90 °C — THHW, RV-K' },
+  { value: 'T70', label: `70 °C — ${CABLES_AISLACION.T70}` },
+  { value: 'T90_TERMOPLASTICO', label: `90 °C termoplástico — ${CABLES_AISLACION.T90_TERMOPLASTICO}` },
+  { value: 'T90_TERMOESTABLE', label: `90 °C XLPE/EPR — ${CABLES_AISLACION.T90_TERMOESTABLE}` },
 ];
 
-export const OPCIONES_METODO: Opcion[] = [
-  { value: 'A1', label: 'A1 – Ducto en muro aislado (unipolar)' },
-  { value: 'A2', label: 'A2 – Ducto en muro aislado (multipolar)' },
-  { value: 'B1', label: 'B1 – Ducto embutido/adosado (unipolar)' },
-  { value: 'B2', label: 'B2 – Ducto embutido/adosado (multipolar)' },
-  { value: 'C', label: 'C – Sobre muro / bandeja perforada' },
-  { value: 'D', label: 'D – Enterrado en suelo' },
-  { value: 'E', label: 'E – Bandeja al aire, cable multipolar' },
-  { value: 'F', label: 'F – Al aire, unipolares en contacto' },
+const NOMBRE_METODO: Record<MetodoInstalacion, string> = {
+  A1: 'A1 – Monopolares en ducto embutido',
+  A2: 'A2 – Multiconductor en ducto embutido',
+  B1: 'B1 – Monopolares en ducto o bandeja adosada',
+  B2: 'B2 – Multiconductor en ducto o bandeja adosada',
+  D1: 'D1 – En ductos enterrados',
+  D2: 'D2 – Directamente enterrados',
+  E: 'E – Multiconductor al aire / bandeja perforada',
+  F: 'F – Monopolares en contacto al aire / bandeja',
+};
+
+/** Métodos de la tabla Nº4.4 disponibles para la aislación elegida. */
+export function opcionesMetodo(aislacion: Aislacion): Opcion[] {
+  return metodosDisponibles(aislacion).map((m) => ({ value: m, label: NOMBRE_METODO[m] }));
+}
+
+export const OPCIONES_SERIE: Opcion[] = [
+  { value: 'mm2', label: 'Milimétrica (mm²)' },
+  { value: 'awg', label: 'AWG / kcmil' },
 ];
+
+/** Conductores activos por defecto según el sistema (el neutro de un trifásico no se cuenta). */
+export const CONDUCTORES_POR_SISTEMA: Record<SistemaElectrico, string> = { trifasico: '3', monofasico: '2', bifasico: '2' };
 
 export const OPCIONES_TIPO_CIRCUITO: Opcion[] = ['Alimentador', 'Subalimentador', 'Circuito final', 'Alumbrado', 'Fuerza'].map((v) => ({ value: v, label: v }));
 
@@ -86,10 +98,10 @@ export interface FormularioConductor {
   factorDemanda: string;
   tipoCarga: TipoCarga;
   factorServicio: string;
-  material: MaterialConductor;
   aislacion: Aislacion;
   metodo: MetodoInstalacion;
-  circuitosAgrupados: string;
+  serie: SerieSecciones;
+  conductoresActivos: string;
   temperatura: string;
   longitud: string;
   caida: string;
@@ -111,10 +123,10 @@ export const FORMULARIO_INICIAL: FormularioConductor = {
   factorDemanda: '1',
   tipoCarga: 'general',
   factorServicio: '1',
-  material: 'Cu',
-  aislacion: 'PVC70',
-  metodo: 'B2',
-  circuitosAgrupados: '1',
+  aislacion: 'T90_TERMOPLASTICO',
+  metodo: 'B1',
+  serie: 'mm2',
+  conductoresActivos: '3',
   temperatura: '30',
   longitud: '50',
   caida: '5',
@@ -134,10 +146,10 @@ export function aDatosConductor(f: FormularioConductor): DatosConductor {
     factorPotencia: parseNumero(f.factorPotencia),
     factorDemanda: parseNumero(f.factorDemanda),
     factorServicio: parseNumero(f.factorServicio),
-    material: f.material,
     aislacion: f.aislacion,
     metodo: f.metodo,
-    circuitosAgrupados: parseNumero(f.circuitosAgrupados),
+    serie: f.serie,
+    conductoresActivos: parseNumero(f.conductoresActivos),
     temperatura: parseNumero(f.temperatura),
     longitud: parseNumero(f.longitud),
     caidaMaxima: parseNumero(f.caida === 'otra' ? f.caidaOtra : f.caida),
@@ -155,4 +167,13 @@ export interface CircuitoGuardado {
   resultado: ResultadoConductor;
 }
 
-export const CLAVE_LISTADO_CIRCUITOS = 'sec-ext-conductores-listado-v1';
+export const CLAVE_LISTADO_CIRCUITOS = 'sec-ext-conductores-listado-v2';
+
+/** Texto de una sección de la tabla Nº4.4 («4 mm²», «AWG 12 (3,31 mm²)»), o «Ninguna» si no hay sección que cumpla. */
+export function textoSeccion(mm2: number | null): string {
+  if (mm2 === null) return 'Ninguna';
+  return etiquetaSeccion(mm2, SECCIONES_RIC.find((s) => s.mm2 === mm2)?.awg ?? null);
+}
+
+/** Etiqueta corta de la aislación para listados. */
+export const AISLACION_CORTA: Record<Aislacion, string> = { T70: '70 °C', T90_TERMOPLASTICO: '90 °C THHN', T90_TERMOESTABLE: '90 °C XLPE' };
