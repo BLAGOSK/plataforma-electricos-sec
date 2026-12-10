@@ -43,5 +43,5 @@ Plataforma web para instaladores eléctricos SEC (Chile). Fase actual: **Fase 2 
 
 - No romper la interfaz pública de los servicios; si cambia, actualizar todos los consumidores en el mismo commit.
 - Toda lógica de negocio que hoy simula el servicio (validaciones, notificaciones, cálculo de disponibilidad, promedio de reseñas) debe migrar al backend.
-- Las herramientas de `features/extensiones/herramientas` muestran **resultados de ejemplo**; los cálculos reales deben implementarse en el backend o en un módulo puro con pruebas unitarias.
+- Los cálculos de las extensiones viven como módulos puros con pruebas en `packages/shared/src/calculos` (hoy: conductores, disipación térmica y conversión AWG; ver `docs/extensiones/calculadora-conductores.md`). Una herramienta pasa `onCalcular` a `HerramientaLayout` para mostrar resultados reales; sin él muestra **resultados de ejemplo** (caída de tensión, cortocircuito y alumbrado siguen así).
 - Mensajes de commit en español con prefijo convencional: `feat(proyectos): …`, `fix: …`, `docs: …`.

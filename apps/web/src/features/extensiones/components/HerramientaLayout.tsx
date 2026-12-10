@@ -10,16 +10,48 @@ interface Props {
   proyectoNombre?: string;
   /** Ancho de la columna de entradas */
   anchoEntradas?: 'normal' | 'angosto';
+  /**
+   * Cálculo real: se ejecuta al presionar «Calcular». Devuelve un mensaje de error
+   * (datos inválidos) o null si el cálculo fue exitoso. Sin esta función la
+   * herramienta muestra resultados de ejemplo.
+   */
+  onCalcular?: () => string | null;
+  /** Se ejecuta al presionar «Limpiar resultados». */
+  onLimpiar?: () => void;
+  /** Exportación real de los resultados (si no se indica, se muestra «próximamente»). */
+  onExportar?: () => void;
+  /** Acciones adicionales en la cabecera de resultados (ej. «Agregar al listado»). */
+  accionesResultados?: ReactNode;
 }
 
-/** Estructura común de una herramienta: datos de entrada + resultados de ejemplo. */
-export function HerramientaLayout({ entradas, resultados, proyectoNombre, anchoEntradas = 'normal' }: Props) {
+/** Estructura común de una herramienta: datos de entrada + resultados (reales o de ejemplo). */
+export function HerramientaLayout({
+  entradas,
+  resultados,
+  proyectoNombre,
+  anchoEntradas = 'normal',
+  onCalcular,
+  onLimpiar,
+  onExportar,
+  accionesResultados,
+}: Props) {
   const toast = useToast();
   const [calculado, setCalculado] = useState(false);
   const [calculando, setCalculando] = useState(false);
 
+  const ejemplo = !onCalcular;
+
   const calcular = (e: FormEvent) => {
     e.preventDefault();
+    if (onCalcular) {
+      const error = onCalcular();
+      if (error) {
+        toast.error('Revisa los datos de entrada', error);
+        return;
+      }
+      setCalculado(true);
+      return;
+    }
     setCalculando(true);
     setTimeout(() => {
       setCalculando(false);
@@ -29,12 +61,19 @@ export function HerramientaLayout({ entradas, resultados, proyectoNombre, anchoE
 
   return (
     <div className={cn('grid gap-6', anchoEntradas === 'angosto' ? 'xl:grid-cols-[22rem_1fr]' : 'lg:grid-cols-2')}>
-      <form onSubmit={calcular}>
+      <form onSubmit={calcular} className="min-w-0">
         <Card>
           <CardHeader title="Datos de entrada" />
           <CardBody className="space-y-4">{entradas}</CardBody>
           <CardFooter className="justify-between">
-            <Button variant="ghost" icon={RotateCcw} onClick={() => setCalculado(false)}>
+            <Button
+              variant="ghost"
+              icon={RotateCcw}
+              onClick={() => {
+                setCalculado(false);
+                onLimpiar?.();
+              }}
+            >
               Limpiar resultados
             </Button>
             <Button type="submit" icon={Calculator} loading={calculando}>
@@ -44,18 +83,19 @@ export function HerramientaLayout({ entradas, resultados, proyectoNombre, anchoE
         </Card>
       </form>
 
-      <Card className="h-fit">
+      <Card className="h-fit min-w-0">
         <CardHeader
           title="Resultados"
           actions={
             calculado && (
               <>
+                {accionesResultados}
                 {proyectoNombre && (
                   <Button size="sm" variant="secondary" icon={FolderInput} onClick={() => toast.info('Función disponible próximamente', `El resultado se adjuntará al proyecto "${proyectoNombre}".`)}>
                     Guardar en proyecto
                   </Button>
                 )}
-                <Button size="sm" variant="outline" icon={FileDown} onClick={() => toast.info('Función disponible próximamente', 'Exportación de la memoria de cálculo a PDF.')}>
+                <Button size="sm" variant="outline" icon={FileDown} onClick={onExportar ?? (() => toast.info('Función disponible próximamente', 'Exportación de la memoria de cálculo a PDF.'))}>
                   Exportar
                 </Button>
               </>
@@ -65,13 +105,19 @@ export function HerramientaLayout({ entradas, resultados, proyectoNombre, anchoE
         <CardBody>
           {calculado ? (
             <div className="space-y-5">
-              <Alert tipo="alerta">
-                <strong>Resultados de ejemplo.</strong> Los cálculos reales se implementarán en una fase posterior; los valores son ilustrativos.
-              </Alert>
+              {ejemplo && (
+                <Alert tipo="alerta">
+                  <strong>Resultados de ejemplo.</strong> Los cálculos reales se implementarán en una fase posterior; los valores son ilustrativos.
+                </Alert>
+              )}
               {resultados}
             </div>
           ) : (
-            <EmptyState icon={Calculator} titulo="Sin resultados" descripcion="Completa los datos de entrada y presiona «Calcular» para ver un resultado de ejemplo." />
+            <EmptyState
+              icon={Calculator}
+              titulo="Sin resultados"
+              descripcion={`Completa los datos de entrada y presiona «Calcular» para ver ${ejemplo ? 'un resultado de ejemplo' : 'el resultado'}.`}
+            />
           )}
         </CardBody>
       </Card>

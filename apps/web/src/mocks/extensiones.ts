@@ -5,13 +5,28 @@ export const extensionesSeed: Extension[] = [
     id: 'ext-001',
     slug: 'conductores',
     nombre: 'Dimensionamiento de conductores',
-    descripcionCorta: 'Sección mínima de conductores según corriente, método de instalación y factores de corrección.',
+    descripcionCorta: 'Sección de conductores por capacidad de corriente, caída de tensión, protección y cortocircuito (NCh Elec 4/2003 · RIC).',
     descripcion:
-      'Calcula la sección de conductores a partir de la potencia o corriente de diseño, considerando el método de canalización, la temperatura ambiente y la agrupación de circuitos.',
+      'Calcula la sección de alimentadores y circuitos a partir de la potencia o corriente de diseño, considerando el método de instalación, la temperatura, la agrupación de circuitos, la caída de tensión, la coordinación con la protección y el esfuerzo térmico de cortocircuito. Incluye listado de circuitos exportable y conversor mm² ↔ AWG.',
     caracteristicas: [
-      'Corriente de diseño a partir de potencia y factor de potencia',
-      'Factores de corrección por temperatura y agrupamiento',
-      'Sugerencia de sección y protección',
+      'Sistemas monofásicos, bifásicos y trifásicos; cobre o aluminio',
+      'Métodos de instalación A1 a F con factores de temperatura y agrupamiento',
+      'Verificación de caída de tensión, protección (Ib ≤ In ≤ Iz) y cortocircuito',
+      'Listado de circuitos exportable a Excel y conversor mm² ↔ AWG',
+    ],
+  },
+  {
+    id: 'ext-005',
+    slug: 'disipacion-termica',
+    nombre: 'Disipación térmica de tableros',
+    descripcionCorta: 'Calentamiento del aire interior de tableros BT y ventilación necesaria (IEC TR 60890).',
+    descripcion:
+      'Calcula el calentamiento del aire interior de un tablero por las pérdidas de sus equipos, la capacidad máxima de disipación de la envolvente y, si no alcanza, la ventilación natural, forzada o la climatización necesaria.',
+    caracteristicas: [
+      'Método de IEC TR 60890:2022 con 7 tipos de montaje y tabiques',
+      'Pérdidas por equipo a su corriente de operación',
+      'Dimensionamiento de ventilación natural, forzada (Anexo K) o climatización',
+      'Curva de temperatura por altura y listado exportable',
     ],
   },
   {
@@ -97,5 +112,14 @@ export const solicitudesExtensionSeed: SolicitudExtension[] = [
     fechaSolicitud: '2026-07-01T12:00:00.000Z',
     fechaResolucion: '2026-07-02T12:00:00.000Z',
     motivoRechazo: 'Extensión en etapa de validación técnica. Vuelve a solicitarla más adelante.',
+  },
+  {
+    id: 'sol-006',
+    usuarioId: 'u-001',
+    extensionId: 'ext-005',
+    estado: 'activa',
+    comentario: 'Verificación térmica de tableros de fuerza.',
+    fechaSolicitud: '2026-11-02T10:00:00.000Z',
+    fechaResolucion: '2026-11-03T09:00:00.000Z',
   },
 ];

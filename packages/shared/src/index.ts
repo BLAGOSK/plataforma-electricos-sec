@@ -1,4 +1,5 @@
 export * from './archivos';
+export * from './calculos';
 export * from './enums';
 export * from './password';
 export * from './rut';

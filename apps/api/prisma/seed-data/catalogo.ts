@@ -325,10 +325,28 @@ export const extensiones = [
   {
     slug: 'conductores',
     nombre: 'Dimensionamiento de conductores',
-    descripcionCorta: 'Sección mínima de conductores según corriente, método de instalación y factores de corrección.',
+    descripcionCorta: 'Sección de conductores por capacidad de corriente, caída de tensión, protección y cortocircuito (NCh Elec 4/2003 · RIC).',
     descripcion:
-      'Calcula la sección de conductores a partir de la potencia o corriente de diseño, considerando el método de canalización, la temperatura ambiente y la agrupación de circuitos.',
-    caracteristicas: ['Corriente de diseño a partir de potencia y factor de potencia', 'Factores de corrección por temperatura y agrupamiento', 'Sugerencia de sección y protección'],
+      'Calcula la sección de alimentadores y circuitos a partir de la potencia o corriente de diseño, considerando el método de instalación, la temperatura, la agrupación de circuitos, la caída de tensión, la coordinación con la protección y el esfuerzo térmico de cortocircuito. Incluye listado de circuitos exportable y conversor mm² ↔ AWG.',
+    caracteristicas: [
+      'Sistemas monofásicos, bifásicos y trifásicos; cobre o aluminio',
+      'Métodos de instalación A1 a F con factores de temperatura y agrupamiento',
+      'Verificación de caída de tensión, protección (Ib ≤ In ≤ Iz) y cortocircuito',
+      'Listado de circuitos exportable a Excel y conversor mm² ↔ AWG',
+    ],
+  },
+  {
+    slug: 'disipacion-termica',
+    nombre: 'Disipación térmica de tableros',
+    descripcionCorta: 'Calentamiento del aire interior de tableros BT y ventilación necesaria (IEC TR 60890).',
+    descripcion:
+      'Calcula el calentamiento del aire interior de un tablero por las pérdidas de sus equipos, la capacidad máxima de disipación de la envolvente y, si no alcanza, la ventilación natural, forzada o la climatización necesaria.',
+    caracteristicas: [
+      'Método de IEC TR 60890:2022 con 7 tipos de montaje y tabiques',
+      'Pérdidas por equipo a su corriente de operación',
+      'Dimensionamiento de ventilación natural, forzada (Anexo K) o climatización',
+      'Curva de temperatura por altura y listado exportable',
+    ],
   },
   {
     slug: 'caida-tension',

@@ -77,7 +77,8 @@ function cargar(): MockDb {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     // Las colecciones nuevas que no estén en lo guardado se toman del seed.
-    if (raw) return { ...seed, ...(JSON.parse(raw) as Partial<MockDb>) };
+    // El catálogo de extensiones es de solo lectura: siempre se toma del seed para incorporar extensiones nuevas.
+    if (raw) return { ...seed, ...(JSON.parse(raw) as Partial<MockDb>), extensiones: seed.extensiones };
   } catch {
     /* localStorage no disponible o datos corruptos: se usa el seed */
   }
