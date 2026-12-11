@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck, CheckCircle2, Info, TriangleAlert } from 'lucide-react';
 import { useUsuario } from '@/features/auth/context/AuthContext';
 import { useAsync } from '@/hooks/useAsync';
-import { useVersion } from '@/services/eventos';
+import { useSondeo, useVersion } from '@/services/eventos';
 import { notificacionesService } from '@/services/notificacionesService';
 import type { Notificacion, TipoNotificacion } from '@/types/notificacion';
 import { cn } from '@/utils/cn';
@@ -19,6 +19,7 @@ export function NotificacionesMenu() {
   const usuario = useUsuario();
   const navigate = useNavigate();
   const version = useVersion('notificaciones');
+  useSondeo('notificaciones', 30_000);
   const { data: notificaciones = [] } = useAsync(() => notificacionesService.listar(usuario.id), [usuario.id, version]);
   const noLeidas = notificaciones.filter((n) => !n.leida).length;
 

@@ -1,7 +1,9 @@
 import { db, guardarDb, nuevoId } from '@/mocks/db';
 import type { Conversacion, ConversacionResumen, Mensaje } from '@/types/asesoria';
+import { conversacionDesdeApi, mensajeDesdeApi, type ConversacionApi, type MensajeApi } from './api/asesorias';
 import { archivoDesdeFile } from './archivos';
 import { emitirCambio } from './eventos';
+import { http, USE_MOCKS } from './http';
 import { clonar, delay, ServiceError } from './mockDelay';
 
 /** Conversaciones en las que el asesor "está escribiendo" (respuesta simulada). */
@@ -47,7 +49,7 @@ function programarRespuesta(conversacionId: string) {
   }, 2200);
 }
 
-export const chatService = {
+const chatMock = {
   async listarConversaciones(usuarioId: string): Promise<ConversacionResumen[]> {
     await delay(150);
     return clonar(
@@ -120,3 +122,39 @@ export const chatService = {
     return clonar(conv);
   },
 };
+
+const chatApi: typeof chatMock = {
+  async listarConversaciones() {
+    return (await http<ConversacionApi[]>('/conversaciones')).map(conversacionDesdeApi);
+  },
+  async obtener(id) {
+    return conversacionDesdeApi(await http<ConversacionApi>(`/conversaciones/${encodeURIComponent(id)}`));
+  },
+  async listarMensajes(conversacionId) {
+    return (await http<MensajeApi[]>(`/conversaciones/${encodeURIComponent(conversacionId)}/mensajes`)).map(mensajeDesdeApi);
+  },
+  /** Sin indicador de escritura en tiempo real: los mensajes nuevos llegan con la actualización periódica. */
+  estaEscribiendo() {
+    return false;
+  },
+  async marcarLeida(conversacionId) {
+    await http(`/conversaciones/${encodeURIComponent(conversacionId)}/leida`, { method: 'POST' });
+    emitirCambio('chat');
+  },
+  async enviarMensaje(conversacionId, texto, adjuntos = []) {
+    if (!texto.trim() && adjuntos.length === 0) throw new ServiceError('Escribe un mensaje o adjunta un archivo');
+    const f = new FormData();
+    f.set('texto', texto.trim());
+    adjuntos.forEach((a) => f.append('adjuntos', a));
+    const m = mensajeDesdeApi(await http<MensajeApi>(`/conversaciones/${encodeURIComponent(conversacionId)}/mensajes`, { method: 'POST', body: f }));
+    emitirCambio('chat');
+    return m;
+  },
+  async iniciar(_usuarioId, asesorId, asunto, proyectoId) {
+    const c = conversacionDesdeApi(await http<ConversacionApi>('/conversaciones', { method: 'POST', body: JSON.stringify({ asesorId, asunto, proyectoId: proyectoId || null }) }));
+    emitirCambio('chat');
+    return c;
+  },
+};
+
+export const chatService = USE_MOCKS ? chatMock : chatApi;

@@ -12,8 +12,22 @@ import type {
   SolicitudAsesoria,
 } from '@/types/asesoria';
 import { coincide } from '@/utils/texto';
+import {
+  asesorConDisponibilidadDesdeApi,
+  asesorDesdeApi,
+  asesorPayloadApi,
+  modalidadApi,
+  resenaDesdeApi,
+  reunionDesdeApi,
+  solicitudDesdeApi,
+  type AsesorApi,
+  type ResenaApi,
+  type ReunionApi,
+  type SolicitudApi,
+} from './api/asesorias';
 import { archivoDesdeFile } from './archivos';
 import { emitirCambio } from './eventos';
+import { http, USE_MOCKS } from './http';
 import { clonar, delay, ServiceError } from './mockDelay';
 import { notificacionesService } from './notificacionesService';
 
@@ -35,6 +49,16 @@ export interface FiltrosAsesores {
 export interface ReunionDetalle extends Reunion {
   asesorNombre: string;
   proyectoNombre?: string;
+  /** La cuenta participa como asesor (con servidor) */
+  comoAsesor?: boolean;
+  usuarioNombre?: string;
+}
+
+/** Perfil de asesor vinculado a la cuenta: puede responder solicitudes y chats. */
+export interface PerfilAsesorPropio {
+  id: string;
+  nombre: string;
+  activo: boolean;
 }
 
 const DIAS_AGENDA = 21;
@@ -112,7 +136,7 @@ function reunionPorId(id: string): Reunion {
   return r;
 }
 
-export const asesoriasService = {
+const asesoriasMock = {
   // ---- Directorio ----
 
   async listarAsesores(filtros: FiltrosAsesores = {}): Promise<AsesorConDisponibilidad[]> {
@@ -150,6 +174,15 @@ export const asesoriasService = {
   async disponibilidad(asesorId: string): Promise<DiaDisponible[]> {
     await delay(200);
     return clonar(calcularDisponibilidad(asesorPorId(asesorId)));
+  },
+
+  /** En la demo los asesores responden solos; con servidor, la cuenta vinculada al perfil. */
+  async perfilAsesor(): Promise<PerfilAsesorPropio | null> {
+    return null;
+  },
+
+  async responderSolicitud(_solicitudId: string, _aceptar: boolean): Promise<void> {
+    throw new ServiceError('En la demo los asesores responden automáticamente');
   },
 
   // ---- Solicitudes ----
@@ -345,3 +378,103 @@ export const asesoriasService = {
     emitirCambio('asesorias');
   },
 };
+
+const asesoriasApi: typeof asesoriasMock = {
+  async listarAsesores(filtros = {}) {
+    const q = new URLSearchParams();
+    if (filtros.q?.trim()) q.set('q', filtros.q.trim());
+    if (filtros.especialidad) q.set('especialidad', filtros.especialidad);
+    if (filtros.tipoTEId) q.set('tipoTEId', filtros.tipoTEId);
+    if (filtros.modalidad) q.set('modalidad', modalidadApi(filtros.modalidad));
+    if (filtros.soloDisponibles) q.set('soloDisponibles', 'true');
+    if (filtros.orden) q.set('orden', filtros.orden);
+    return (await http<AsesorApi[]>(`/asesores?${q}`)).map(asesorConDisponibilidadDesdeApi);
+  },
+  especialidades: () => http<string[]>('/asesores/especialidades'),
+  async obtenerAsesor(id) {
+    return asesorConDisponibilidadDesdeApi(await http<AsesorApi>(`/asesores/${encodeURIComponent(id)}`));
+  },
+  async resenas(asesorId) {
+    return (await http<ResenaApi[]>(`/asesores/${encodeURIComponent(asesorId)}/resenas`)).map(resenaDesdeApi);
+  },
+  disponibilidad: (asesorId) => http<DiaDisponible[]>(`/asesores/${encodeURIComponent(asesorId)}/disponibilidad`),
+
+  async perfilAsesor() {
+    return (await http<{ asesor: PerfilAsesorPropio | null }>('/asesorias/perfil')).asesor;
+  },
+  async responderSolicitud(solicitudId, aceptar) {
+    await http(`/asesorias/solicitudes/${encodeURIComponent(solicitudId)}/${aceptar ? 'aceptar' : 'rechazar'}`, { method: 'POST', body: JSON.stringify({}) });
+    emitirCambio('asesorias', 'chat', 'notificaciones');
+  },
+
+  async solicitar(_usuarioId, payload) {
+    const f = new FormData();
+    f.set('asesorId', payload.asesorId);
+    if (payload.proyectoId) f.set('proyectoId', payload.proyectoId);
+    f.set('asunto', payload.asunto.trim());
+    f.set('descripcion', payload.descripcion.trim());
+    f.set('modalidadPreferida', modalidadApi(payload.modalidadPreferida));
+    payload.adjuntos.forEach((a) => f.append('adjuntos', a));
+    const s = solicitudDesdeApi(await http<SolicitudApi>('/asesorias/solicitudes', { method: 'POST', body: f }));
+    emitirCambio('asesorias', 'chat');
+    return s;
+  },
+
+  async listarReuniones() {
+    return (await http<ReunionApi[]>('/reuniones')).map(reunionDesdeApi);
+  },
+  async obtenerReunion(id) {
+    return reunionDesdeApi(await http<ReunionApi>(`/reuniones/${encodeURIComponent(id)}`));
+  },
+  async agendar(_usuarioId, payload) {
+    const r = await http<ReunionApi>('/reuniones', {
+      method: 'POST',
+      body: JSON.stringify({
+        asesorId: payload.asesorId,
+        proyectoId: payload.proyectoId || null,
+        tema: payload.tema.trim(),
+        fechaInicio: payload.fechaInicio,
+        modalidad: modalidadApi(payload.modalidad),
+        direccion: payload.modalidad === 'presencial' ? payload.direccion?.trim() : null,
+      }),
+    });
+    emitirCambio('asesorias', 'notificaciones');
+    return reunionDesdeApi(r);
+  },
+  async cancelar(reunionId) {
+    await http(`/reuniones/${encodeURIComponent(reunionId)}/cancelar`, { method: 'POST' });
+    emitirCambio('asesorias');
+  },
+  async finalizar(reunionId) {
+    await http(`/reuniones/${encodeURIComponent(reunionId)}/finalizar`, { method: 'POST' });
+    emitirCambio('asesorias');
+  },
+  async calificar(_usuarioId, reunionId, calificacion, comentario, aspectos) {
+    const r = await http<{ id: string; calificacion: number; createdAt: string }>(`/reuniones/${encodeURIComponent(reunionId)}/resena`, {
+      method: 'POST',
+      body: JSON.stringify({ calificacion, comentario: comentario.trim(), aspectos }),
+    });
+    emitirCambio('asesorias');
+    return { id: r.id, asesorId: '', usuarioId: _usuarioId, usuarioNombre: '', reunionId, calificacion: r.calificacion, comentario: comentario.trim(), aspectos, fecha: r.createdAt };
+  },
+
+  async listarTodos() {
+    return (await http<AsesorApi[]>('/admin/asesores')).map(asesorDesdeApi);
+  },
+  async crearAsesor(payload) {
+    const a = asesorDesdeApi(await http<AsesorApi>('/admin/asesores', { method: 'POST', body: JSON.stringify(asesorPayloadApi(payload)) }));
+    emitirCambio('asesorias');
+    return a;
+  },
+  async actualizarAsesor(id, payload) {
+    const a = asesorDesdeApi(await http<AsesorApi>(`/admin/asesores/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(asesorPayloadApi(payload)) }));
+    emitirCambio('asesorias');
+    return a;
+  },
+  async eliminarAsesor(id) {
+    await http(`/admin/asesores/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    emitirCambio('asesorias');
+  },
+};
+
+export const asesoriasService = USE_MOCKS ? asesoriasMock : asesoriasApi;

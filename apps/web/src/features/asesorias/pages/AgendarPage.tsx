@@ -181,7 +181,7 @@ export function AgendarPage() {
               </div>
               <div className="flex items-start gap-2">
                 {modalidad === 'videollamada' ? <Video className="mt-0.5 h-4 w-4 text-slate-400" /> : <Building2 className="mt-0.5 h-4 w-4 text-slate-400" />}
-                <dd className="text-slate-700">{modalidad === 'videollamada' ? 'Videollamada en la plataforma' : direccion || 'Presencial (dirección pendiente)'}</dd>
+                <dd className="text-slate-700">{modalidad === 'videollamada' ? 'Videollamada' : direccion || 'Presencial (dirección pendiente)'}</dd>
               </div>
             </dl>
             <Button className="w-full" icon={CalendarCheck} onClick={confirmar} loading={guardando}>

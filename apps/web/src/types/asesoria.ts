@@ -30,6 +30,8 @@ export interface Asesor {
   totalResenas: number;
   horario: BloqueHorario[];
   activo: boolean;
+  /** Con servidor: hay una cuenta con el mismo correo que responde el chat y las solicitudes */
+  cuentaVinculada?: boolean;
 }
 
 export interface Resena {
@@ -75,6 +77,9 @@ export interface Reunion {
   direccion?: string;
   estado: EstadoReunion;
   calificada: boolean;
+  /** Sala de videollamada (con servidor) */
+  enlaceVideo?: string;
+  canceladaPorAsesor?: boolean;
 }
 
 export interface SlotDisponible {
@@ -111,6 +116,13 @@ export interface Mensaje {
 export interface ConversacionResumen extends Conversacion {
   asesorNombre: string;
   ultimoMensaje?: Mensaje;
+  /** La cuenta participa como asesor (responde a un usuario). Con servidor. */
+  comoAsesor?: boolean;
+  usuarioNombre?: string;
+  proyectoNombre?: string;
+  /** El perfil del asesor aún no tiene una cuenta que responda */
+  asesorSinCuenta?: boolean;
+  solicitud?: { id: ID; estado: EstadoSolicitudAsesoria };
 }
 
 export interface NuevaReunionPayload {

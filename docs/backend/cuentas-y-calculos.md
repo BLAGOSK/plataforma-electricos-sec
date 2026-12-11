@@ -114,15 +114,55 @@ usan la API y PostgreSQL; los archivos se guardan en el almacenamiento S3 (MinIO
 - Subir documentación a un proyecto en borrador lo pasa a «en desarrollo».
 - Los cálculos guardados con un proyecto de la base quedan enlazados por clave foránea.
 
+## Asesorías, agenda y chat
+
+Con `VITE_USE_MOCKS=false`, el **directorio de asesores**, la **agenda**, las **solicitudes**, las
+**reuniones**, las **reseñas**, el **chat** y las **notificaciones** usan la API.
+
+- **Asesor con cuenta:** el perfil del directorio se vincula a la cuenta que tenga el mismo correo
+  (al crearlo o editarlo en Administración → Asesores). Esa cuenta ve en **Mensajes** las
+  conversaciones donde participa como asesor (etiqueta «Asesor»), acepta o rechaza solicitudes, ve en
+  **Mis reuniones** las reuniones agendadas con ella («Como asesor») y puede cancelarlas. Seed:
+  `asesor@demo.cl` (Roberto Saavedra) con `SEED_DEMO_PASSWORD`.
+- **Agenda:** bloques de 60 min de las próximas 3 semanas a partir del horario semanal del asesor, en
+  la zona `ZONA_HORARIA` (por defecto `America/Santiago`, con horario de verano). Un bloque se puede
+  reservar con 2 h de anticipación y si no está tomado; un índice único parcial impide la doble
+  reserva aunque dos personas confirmen a la vez. Las reuniones se marcan «finalizadas» solas al
+  terminar su horario y solo entonces se pueden calificar (una vez).
+- **Videollamada:** cada reunión por videollamada tiene su sala en `VIDEO_URL_BASE` (Jitsi Meet por
+  defecto: `https://meet.jit.si/ElectricosSEC-<id>`); «Unirse» se habilita desde 15 min antes.
+  Vacío = sin enlace.
+- **Chat:** mensajes con adjuntos (hasta 5 por mensaje, mismos formatos y tamaño que los documentos)
+  guardados en S3. La web consulta cada 5 s con la conversación abierta (15 s en la lista) y las
+  notificaciones cada 30 s, solo con la pestaña visible.
+- **Calificación:** siempre es el promedio de las reseñas, calculado en el servidor.
+- **Notificaciones** (solicitud nueva, aceptada/rechazada, reunión agendada/cancelada, primer
+  mensaje sin leer, reseña recibida) se crean en el servidor.
+
+| Endpoint | Descripción |
+|---|---|
+| `GET /api/asesores` · `/especialidades` · `/:id` · `/:id/resenas` · `/:id/disponibilidad` | Directorio (filtros `q`, `especialidad`, `tipoTEId`, `modalidad`, `soloDisponibles`, `orden`), perfil, reseñas y agenda. |
+| `GET /api/asesorias/perfil` | Perfil de asesor vinculado a mi cuenta (o `null`). |
+| `POST /api/asesorias/solicitudes` · `…/:id/aceptar` · `…/:id/rechazar` | Solicitud (multipart, campo `adjuntos`) · respuesta del asesor. |
+| `GET/POST /api/reuniones` · `GET /api/reuniones/:id` | Mis reuniones (como usuario y como asesor) · agendar. |
+| `POST /api/reuniones/:id/cancelar` · `/finalizar` · `/resena` | Cancelar (cualquiera de los dos) · finalizar · calificar. |
+| `GET/POST /api/conversaciones` · `GET /api/conversaciones/:id` · `GET/POST …/:id/mensajes` · `POST …/:id/leida` | Chat. |
+| `GET /api/notificaciones` · `POST /api/notificaciones/:id/leida` · `POST /api/notificaciones/leidas` | Notificaciones. |
+| `GET/POST /api/admin/asesores` · `PUT/DELETE /api/admin/asesores/:id` | Administración (un asesor con historial no se elimina: se desactiva). |
+
 ## Pendiente
 
-- Migrar a la API los demás módulos (asesorías, chat, aprendizaje, solicitudes de extensiones, notificaciones…). Mientras
+- Migrar a la API los demás módulos (aprendizaje, solicitudes de extensiones, métricas de administración…). Mientras
   tanto, con `VITE_USE_MOCKS=false` las extensiones quedan habilitadas para toda cuenta aprobada.
 - Verificación de correo, recuperación de contraseña y Google/Microsoft (OAuth).
 - Enviar por correo la invitación a una empresa (hoy se ve dentro de la plataforma).
+- Que el asesor edite su propio perfil y horario (hoy lo hace el administrador); recordatorios por
+  correo y `.ics`; chat en tiempo real con WebSockets (hoy por consulta periódica).
 
 ## Pruebas
 
 `npm run test:e2e` (requiere PostgreSQL con `DATABASE_URL` de `apps/api/.env`, migraciones aplicadas)
 recorre registro, aprobación, login en dos equipos, guardar/importar/eliminar, aislamiento entre
-usuarios y rotación del token de refresco.
+usuarios, rotación del token de refresco, empresas, proyectos con documentos y el flujo completo de
+asesorías (solicitud → chat → reunión → reseña). `agenda.spec.ts` prueba el cálculo de bloques y la
+conversión de horario chileno.

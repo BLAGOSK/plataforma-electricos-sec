@@ -63,6 +63,7 @@ cualquier equipo. Detalle en [docs/backend/cuentas-y-calculos.md](docs/backend/c
 | Eléctrico (aprobado) | `electrico@demo.cl` | 12.345.678-5 | Proyectos, aprendizaje, asesorías, 2 extensiones activas |
 | Administrador | `admin@demo.cl` | 11.111.111-1 | Panel de administración completo |
 | Eléctrico pendiente | `pendiente@demo.cl` | 15.678.901-1 | Pantalla de cuenta pendiente de validación |
+| Asesor (solo con la API) | `asesor@demo.cl` | 15.678.234-3 | Responder solicitudes y chats, ver reuniones agendadas como asesor |
 
 Otros usuarios de ejemplo (rechazado, suspendido, pendientes) aparecen en **Administración → Usuarios**.
 
@@ -99,7 +100,7 @@ El despliegue productivo (`docker-compose.prod.yml` con Nginx como reverse proxy
 | `/asesorias/reuniones` | Mis reuniones (próximas e historial) | Eléctrico, Admin |
 | `/asesorias/reuniones/:id/calificar` | Calificar asesoría | Eléctrico, Admin |
 | `/asesorias/chat` · `/asesorias/chat/:conversacionId` | Chat con asesores | Eléctrico, Admin |
-| `/asesorias/videollamada/:reunionId` | Sala de videollamada (maqueta) | Eléctrico, Admin |
+| `/asesorias/videollamada/:reunionId` | Sala de videollamada (maqueta; con la API, enlace a la sala real) | Eléctrico, Admin |
 | `/extensiones` | Catálogo y solicitud de activación | Eléctrico, Admin |
 | `/extensiones/:slug` | Herramienta (`conductores`, `caida-tension`, `cortocircuito`, `alumbrado`); acepta `?proyecto=` | Con extensión activa |
 | `/configuracion/perfil` · `/password` · `/notificaciones` | Configuración de la cuenta | Eléctrico, Admin |

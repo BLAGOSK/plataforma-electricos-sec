@@ -18,7 +18,7 @@ import { useAsync } from '@/hooks/useAsync';
 import { asesoriasService } from '@/services/asesoriasService';
 import { cn } from '@/utils/cn';
 import { formatFechaHora } from '@/utils/format';
-import { Alert, Avatar, Button, ButtonLink, Card, Cargando, EmptyState } from '@/components/ui';
+import { Alert, Avatar, Button, ButtonLink, buttonClasses, Card, Cargando, EmptyState } from '@/components/ui';
 
 function Control({ icon: Icon, activo = true, peligro, label, onClick }: { icon: LucideIcon; activo?: boolean; peligro?: boolean; label: string; onClick?: () => void }) {
   return (
@@ -62,6 +62,27 @@ export function VideollamadaPage() {
   if (!reunion) return <EmptyState titulo="Reunión no encontrada" accion={<ButtonLink to="/asesorias/reuniones">Mis reuniones</ButtonLink>} />;
   if (reunion.modalidad !== 'videollamada') {
     return <EmptyState titulo="Esta reunión es presencial" descripcion={reunion.direccion} accion={<ButtonLink to="/asesorias/reuniones">Mis reuniones</ButtonLink>} />;
+  }
+
+  // Con servidor cada reunión tiene su sala real (Jitsi Meet u otro proveedor configurado en la API)
+  if (reunion.enlaceVideo) {
+    return (
+      <EmptyState
+        icon={Video}
+        titulo={reunion.tema}
+        descripcion={`${formatFechaHora(reunion.fechaInicio)} · ${reunion.duracionMin} min · con ${reunion.comoAsesor ? reunion.usuarioNombre : reunion.asesorNombre}. La sala se abre en una pestaña nueva.`}
+        accion={
+          <div className="flex flex-wrap justify-center gap-2">
+            <a href={reunion.enlaceVideo} target="_blank" rel="noreferrer" className={buttonClasses('primary', 'md')}>
+              <Video className="h-4 w-4" /> Abrir sala de videollamada
+            </a>
+            <ButtonLink to="/asesorias/reuniones" variant="outline">
+              Mis reuniones
+            </ButtonLink>
+          </div>
+        }
+      />
+    );
   }
 
   const salir = async () => {

@@ -85,6 +85,23 @@ enum TipoNotificacion {
   ALERTA
 }
 
+enum Modalidad {
+  VIDEOLLAMADA
+  PRESENCIAL
+}
+
+enum EstadoSolicitudAsesoria {
+  ENVIADA
+  ACEPTADA
+  RECHAZADA
+}
+
+enum EstadoReunion {
+  AGENDADA
+  FINALIZADA
+  CANCELADA
+}
+
 enum RolOrganizacion {
   PROPIETARIO
   ADMINISTRADOR
@@ -134,6 +151,12 @@ model User {
   memorias              MemoriaCalculo[]
   listados              ListadoUsuario[]
   invitacionesEnviadas  InvitacionOrganizacion[] @relation("invitacionesEnviadas")
+  perfilAsesor          Asesor?
+  resenas               Resena[]
+  solicitudesAsesoria   SolicitudAsesoria[]
+  reuniones             Reunion[]
+  conversaciones        Conversacion[]
+  mensajes              Mensaje[]
 
   @@index([estado, rol])
 }
@@ -262,33 +285,36 @@ model RequisitoTE {
 // ─────────────── Proyectos y control documental ───────────────
 
 model Proyecto {
-  id               String              @id @default(uuid())
+  id                  String              @id @default(uuid())
   /// "PRY-2026-001", generado por la API
-  codigo           String              @unique
-  propietarioId    String
-  propietario      User                @relation(fields: [propietarioId], references: [id])
-  tipoTEId         String
-  tipoTE           TipoTE              @relation(fields: [tipoTEId], references: [id], onDelete: Restrict)
-  nombre           String
-  descripcion      String?
-  clienteNombre    String
-  clienteRut       String?
-  clienteEmail     String?
-  clienteTelefono  String?
-  direccion        String
-  comuna           String
-  region           String
-  potenciaKw       Decimal             @db.Decimal(10, 2)
-  estado           EstadoProyecto      @default(BORRADOR)
-  folioSec         String?
-  fechaDeclaracion DateTime?
+  codigo              String              @unique
+  propietarioId       String
+  propietario         User                @relation(fields: [propietarioId], references: [id])
+  tipoTEId            String
+  tipoTE              TipoTE              @relation(fields: [tipoTEId], references: [id], onDelete: Restrict)
+  nombre              String
+  descripcion         String?
+  clienteNombre       String
+  clienteRut          String?
+  clienteEmail        String?
+  clienteTelefono     String?
+  direccion           String
+  comuna              String
+  region              String
+  potenciaKw          Decimal             @db.Decimal(10, 2)
+  estado              EstadoProyecto      @default(BORRADOR)
+  folioSec            String?
+  fechaDeclaracion    DateTime?
   /// Borrado lógico: se conserva la trazabilidad de auditoría
-  eliminadoAt      DateTime?
-  createdAt        DateTime            @default(now())
-  updatedAt        DateTime            @updatedAt
-  documentos       Documento[]
-  requisitos       ProyectoRequisito[]
-  memorias         MemoriaCalculo[]
+  eliminadoAt         DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  documentos          Documento[]
+  requisitos          ProyectoRequisito[]
+  memorias            MemoriaCalculo[]
+  solicitudesAsesoria SolicitudAsesoria[]
+  reuniones           Reunion[]
+  conversaciones      Conversacion[]
 
   @@index([propietarioId, estado])
   @@index([tipoTEId])
@@ -555,4 +581,156 @@ model ListadoUsuario {
   updatedAt DateTime @updatedAt
 
   @@id([usuarioId, clave])
+}
+
+// ─────────────── Asesorías, agenda y chat ───────────────
+
+/// Perfil público de un asesor del directorio. Si `usuarioId` está vinculado (cuenta con el mismo
+/// correo), esa cuenta responde el chat, acepta solicitudes y ve las reuniones agendadas con él.
+model Asesor {
+  id               String              @id @default(uuid())
+  usuarioId        String?             @unique
+  usuario          User?               @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  nombre           String
+  titulo           String
+  /// En minúsculas
+  email            String              @unique
+  bio              String
+  especialidades   String[]
+  /// Ids de TipoTE en los que tiene experiencia
+  tiposTE          String[]
+  aniosExperiencia Int
+  region           String
+  comuna           String
+  modalidades      Modalidad[]
+  /// Valor referencial por hora en CLP
+  tarifaHora       Int
+  /// BloqueHorario[]: { diaSemana 0-6, inicio "HH:mm", fin "HH:mm" } en la zona horaria de la plataforma
+  horario          Json
+  activo           Boolean             @default(true)
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  resenas          Resena[]
+  solicitudes      SolicitudAsesoria[]
+  reuniones        Reunion[]
+  conversaciones   Conversacion[]
+
+  @@index([activo])
+}
+
+model Resena {
+  id           String   @id @default(uuid())
+  asesorId     String
+  asesor       Asesor   @relation(fields: [asesorId], references: [id], onDelete: Cascade)
+  usuarioId    String?
+  usuario      User?    @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+  /// Nombre abreviado a mostrar ("Juan P.")
+  autorNombre  String
+  reunionId    String?  @unique
+  reunion      Reunion? @relation(fields: [reunionId], references: [id], onDelete: SetNull)
+  calificacion Int
+  comentario   String
+  aspectos     String[]
+  createdAt    DateTime @default(now())
+
+  @@index([asesorId, createdAt])
+}
+
+model SolicitudAsesoria {
+  id                 String                  @id @default(uuid())
+  usuarioId          String
+  usuario            User                    @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  asesorId           String
+  asesor             Asesor                  @relation(fields: [asesorId], references: [id], onDelete: Cascade)
+  proyectoId         String?
+  proyecto           Proyecto?               @relation(fields: [proyectoId], references: [id], onDelete: SetNull)
+  asunto             String
+  descripcion        String
+  modalidadPreferida Modalidad
+  estado             EstadoSolicitudAsesoria @default(ENVIADA)
+  /// La solicitud abre una conversación; sus adjuntos viajan en el primer mensaje
+  conversacionId     String                  @unique
+  conversacion       Conversacion            @relation(fields: [conversacionId], references: [id], onDelete: Cascade)
+  mensajeId          String?                 @unique
+  mensaje            Mensaje?                @relation(fields: [mensajeId], references: [id], onDelete: SetNull)
+  respondidaAt       DateTime?
+  createdAt          DateTime                @default(now())
+
+  @@index([usuarioId])
+  @@index([asesorId, estado])
+}
+
+model Reunion {
+  id                 String        @id @default(uuid())
+  usuarioId          String
+  usuario            User          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  asesorId           String
+  asesor             Asesor        @relation(fields: [asesorId], references: [id], onDelete: Cascade)
+  proyectoId         String?
+  proyecto           Proyecto?     @relation(fields: [proyectoId], references: [id], onDelete: SetNull)
+  tema               String
+  fechaInicio        DateTime
+  duracionMin        Int
+  modalidad          Modalidad
+  direccion          String?
+  estado             EstadoReunion @default(AGENDADA)
+  canceladaPorAsesor Boolean       @default(false)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  resena             Resena?
+
+  @@index([usuarioId, fechaInicio])
+  @@index([asesorId, estado, fechaInicio])
+}
+
+// Índice único parcial (en la migración): un asesor no puede tener dos reuniones AGENDADA a la misma hora.
+
+model Conversacion {
+  id              String             @id @default(uuid())
+  usuarioId       String
+  usuario         User               @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  asesorId        String
+  asesor          Asesor             @relation(fields: [asesorId], references: [id], onDelete: Cascade)
+  proyectoId      String?
+  proyecto        Proyecto?          @relation(fields: [proyectoId], references: [id], onDelete: SetNull)
+  asunto          String
+  /// Mensajes no leídos por cada lado
+  noLeidosUsuario Int                @default(0)
+  noLeidosAsesor  Int                @default(0)
+  actualizadaAt   DateTime           @default(now())
+  createdAt       DateTime           @default(now())
+  mensajes        Mensaje[]
+  solicitud       SolicitudAsesoria?
+
+  @@index([usuarioId, actualizadaAt])
+  @@index([asesorId, actualizadaAt])
+}
+
+model Mensaje {
+  id             String             @id @default(uuid())
+  conversacionId String
+  conversacion   Conversacion       @relation(fields: [conversacionId], references: [id], onDelete: Cascade)
+  /// Cuenta que lo escribió (null si se eliminó la cuenta)
+  autorId        String?
+  autor          User?              @relation(fields: [autorId], references: [id], onDelete: SetNull)
+  deAsesor       Boolean
+  texto          String
+  createdAt      DateTime           @default(now())
+  adjuntos       AdjuntoMensaje[]
+  solicitud      SolicitudAsesoria?
+
+  @@index([conversacionId, createdAt])
+}
+
+model AdjuntoMensaje {
+  id             String  @id @default(uuid())
+  mensajeId      String
+  mensaje        Mensaje @relation(fields: [mensajeId], references: [id], onDelete: Cascade)
+  objectKey      String
+  nombreOriginal String
+  mimeType       String
+  tamano         Int
+  sha256         String
+
+  @@index([mensajeId])
 }
