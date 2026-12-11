@@ -7,6 +7,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService, type ArchivoGuardado } from '../../storage/storage.service';
 import type { ArchivoSubido } from '../auth/auth.service';
 import type { UsuarioToken } from '../auth/usuario-actual.decorator';
+import { EventosService } from '../eventos/eventos.service';
 import { AvisosService } from '../notificaciones/avisos.service';
 import { NotificacionesService } from '../notificaciones/notificaciones.service';
 import { ProyectosService } from '../proyectos/proyectos.service';
@@ -50,6 +51,7 @@ export class ChatService {
     private readonly proyectos: ProyectosService,
     private readonly notificaciones: NotificacionesService,
     private readonly avisos: AvisosService,
+    private readonly eventos: EventosService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -80,6 +82,8 @@ export class ChatService {
     const guardados = await this.subirAdjuntos(id, archivos);
     try {
       const mensaje = await this.prisma.$transaction((tx) => this.crearMensaje(tx, { conversacionId: id, autorId: u.id, deAsesor, texto, adjuntos: guardados }));
+      // Ambas partes (y sus otras pestañas) ven el mensaje al instante
+      this.eventos.emitir([conv.usuarioId, conv.asesor.usuarioId], { temas: ['chat'], datos: { conversacionId: id } });
       // Aviso solo con el primer mensaje sin leer, para no llenar la campana en una conversación activa
       const destinatario = deAsesor ? conv.usuarioId : conv.asesor.usuarioId;
       const pendientes = deAsesor ? conv.noLeidosUsuario : conv.noLeidosAsesor;

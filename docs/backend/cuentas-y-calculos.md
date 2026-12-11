@@ -227,11 +227,27 @@ los **videos con material descargable**, las **solicitudes de extensiones**, la 
 | `GET /api/admin/solicitudes-extensiones` · `POST …/:id/resolver` | Revisión (`decision: APROBADA \| RECHAZADA`, `motivo`). |
 | `GET /api/admin/metricas` | Panel de administración. |
 
+## Tiempo real
+
+`GET /api/eventos` (Server-Sent Events, con el mismo `Authorization: Bearer`) mantiene una conexión
+abierta por pestaña y envía eventos `cambio` con los temas afectados (`chat`, `notificaciones`,
+`asesorias`, `proyectos`…) y datos mínimos (`conversacionId`). La web los traduce a `emitirCambio(tema)`,
+así que el chat, la campana y las solicitudes se actualizan al instante sin cambiar las vistas.
+
+- Se eligió SSE en vez de WebSockets: no agrega dependencias, reutiliza el token y atraviesa proxies
+  HTTP. Solo el servidor envía; los mensajes se siguen mandando por `POST`.
+- Latido cada 25 s; la conexión se cierra cuando vence el token y el cliente reconecta (refresca la
+  sesión si recibe 401) con espera creciente. Máximo 10 conexiones por usuario.
+- Mientras la conexión está activa, `useSondeo` solo consulta cada 2 minutos como respaldo; sin
+  conexión vuelve a la consulta periódica.
+- **Limitación:** las conexiones viven en memoria de una instancia. Con varias instancias de la API
+  hará falta un bus compartido (Postgres `LISTEN/NOTIFY` o Redis). El proxy debe desactivar el búfer
+  (la API envía `X-Accel-Buffering: no`).
+
 ## Pendiente
 
 - Ingreso con Google/Microsoft (OAuth).
-- Que el asesor edite su propio perfil y horario (hoy lo hace el administrador); chat en tiempo
-  real con WebSockets (hoy por consulta periódica).
+- Que el asesor edite su propio perfil y horario (hoy lo hace el administrador).
 
 ## Pruebas
 
