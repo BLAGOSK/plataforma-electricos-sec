@@ -120,12 +120,12 @@ model User {
   createdAt                DateTime       @default(now())
   updatedAt                DateTime       @updatedAt
 
-  certificados          CertificadoSec[]     @relation("certificadoUsuario")
-  certificadosValidados CertificadoSec[]     @relation("certificadoValidador")
+  certificados          CertificadoSec[]         @relation("certificadoUsuario")
+  certificadosValidados CertificadoSec[]         @relation("certificadoValidador")
   proyectos             Proyecto[]
   revisionesSubidas     RevisionDocumento[]
-  solicitudes           SolicitudExtension[] @relation("solicitante")
-  solicitudesResueltas  SolicitudExtension[] @relation("resolutor")
+  solicitudes           SolicitudExtension[]     @relation("solicitante")
+  solicitudesResueltas  SolicitudExtension[]     @relation("resolutor")
   refreshTokens         RefreshToken[]
   resetTokens           PasswordResetToken[]
   notificaciones        Notificacion[]
@@ -133,6 +133,7 @@ model User {
   membresias            MiembroOrganizacion[]
   memorias              MemoriaCalculo[]
   listados              ListadoUsuario[]
+  invitacionesEnviadas  InvitacionOrganizacion[] @relation("invitacionesEnviadas")
 
   @@index([estado, rol])
 }
@@ -455,18 +456,18 @@ model AuditLog {
 
 // ─────────────── Organizaciones (empresas con varios usuarios) ───────────────
 
-/// Preparado para cuentas de empresa: hoy cada usuario trabaja de forma individual y
-/// los cálculos quedan sin organización. Una memoria con organizacionId será visible
-/// para todos los miembros de esa organización.
+/// Empresa con varios usuarios. Un cálculo compartido con la organización (organizacionId)
+/// es visible para todos sus miembros; sin organización, solo para su autor.
 model Organizacion {
-  id        String                @id @default(uuid())
-  nombre    String
+  id           String                   @id @default(uuid())
+  nombre       String
   /// RUT de la empresa, normalizado "76123456-7"
-  rut       String?               @unique
-  createdAt DateTime              @default(now())
-  updatedAt DateTime              @updatedAt
-  miembros  MiembroOrganizacion[]
-  memorias  MemoriaCalculo[]
+  rut          String?                  @unique
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+  miembros     MiembroOrganizacion[]
+  memorias     MemoriaCalculo[]
+  invitaciones InvitacionOrganizacion[]
 }
 
 model MiembroOrganizacion {
@@ -479,6 +480,24 @@ model MiembroOrganizacion {
 
   @@id([organizacionId, usuarioId])
   @@index([usuarioId])
+}
+
+/// Invitación a una organización por correo. La ve el usuario con ese correo al iniciar sesión
+/// (aunque se registre después) y la acepta o rechaza desde la plataforma.
+model InvitacionOrganizacion {
+  id             String          @id @default(uuid())
+  organizacionId String
+  organizacion   Organizacion    @relation(fields: [organizacionId], references: [id], onDelete: Cascade)
+  /// En minúsculas
+  email          String
+  rol            RolOrganizacion @default(MIEMBRO)
+  invitadoPorId  String?
+  invitadoPor    User?           @relation("invitacionesEnviadas", fields: [invitadoPorId], references: [id], onDelete: SetNull)
+  expiresAt      DateTime
+  createdAt      DateTime        @default(now())
+
+  @@unique([organizacionId, email])
+  @@index([email])
 }
 
 // ─────────────── Memorias de cálculo (extensiones) ───────────────

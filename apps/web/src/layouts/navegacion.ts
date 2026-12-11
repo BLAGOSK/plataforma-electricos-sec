@@ -1,4 +1,5 @@
 import {
+  Building2,
   CalendarDays,
   ClipboardCheck,
   FolderKanban,
@@ -48,6 +49,7 @@ export const navPrincipal: ItemNav[] = [
       { label: 'Mensajes', to: '/asesorias/chat', icon: MessagesSquare },
     ],
   },
+  { label: 'Empresas', to: '/empresas', icon: Building2 },
 ];
 
 export const navExtensiones: ItemNav = { label: 'Extensiones', to: '/extensiones', icon: Puzzle, end: true };

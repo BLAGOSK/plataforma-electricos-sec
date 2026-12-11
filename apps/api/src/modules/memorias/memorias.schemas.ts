@@ -28,6 +28,8 @@ const proyectoSchema = z.object({ id: z.string().trim().min(1).max(100), nombre:
 export const crearMemoriaSchema = z.object({
   memoria: memoriaSchema,
   proyecto: proyectoSchema.optional(),
+  /** Compartir con una empresa de la que el usuario es miembro */
+  organizacionId: z.string().uuid().optional(),
 });
 export type CrearMemoriaDto = z.infer<typeof crearMemoriaSchema>;
 
@@ -54,3 +56,10 @@ export const filtrosMemoriasSchema = z.object({
 export type FiltrosMemoriasDto = z.infer<typeof filtrosMemoriasSchema>;
 
 export const eliminarMemoriasSchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(500) });
+
+export const compartirMemoriasSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(500),
+  /** null = dejar de compartir (solo el autor la ve) */
+  organizacionId: z.string().uuid().nullable(),
+});
+export type CompartirMemoriasDto = z.infer<typeof compartirMemoriasSchema>;

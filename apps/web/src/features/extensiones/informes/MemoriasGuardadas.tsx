@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
-import { FileSpreadsheet, FileText, FolderOpen, Trash2 } from 'lucide-react';
+import { Building2, FileSpreadsheet, FileText, FolderOpen, Share2, Trash2 } from 'lucide-react';
+import { empresasService } from '@/services/empresasService';
 import { USE_MOCKS } from '@/services/http';
 import { formatFechaHora } from '@/utils/format';
 import { Alert, Badge, Button, Cargando, Card, CardBody, CardHeader, EmptyState, Select, Table, TBody, Td, Th, THead, Tr, useToast } from '@/components/ui';
+import { CompartirMemoriasModal } from './CompartirMemoriasModal';
 import { useContextoInforme } from './contextoInforme';
 import { DatosInformeModal, type AccionInforme } from './DatosInformeModal';
 import { memoriasStore, useEstadoMemorias } from './memoriasStore';
@@ -22,6 +24,7 @@ export function MemoriasGuardadas({ extension }: { extension: string }) {
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
   const [accion, setAccion] = useState<AccionInforme | null>(null);
   const [soloUna, setSoloUna] = useState<string | null>(null);
+  const [compartiendo, setCompartiendo] = useState(false);
 
   const visibles = useMemo(
     () =>
@@ -31,6 +34,8 @@ export function MemoriasGuardadas({ extension }: { extension: string }) {
     [todas, alcance, extension, proyecto],
   );
   const elegidas = visibles.filter((m) => seleccion.has(m.id));
+  // Los cálculos que comparte otro miembro de la empresa solo los gestiona su autor
+  const propiasElegidas = elegidas.filter((m) => m.propia !== false);
   const paraInforme = soloUna ? visibles.filter((m) => m.id === soloUna) : elegidas.length ? elegidas : visibles;
 
   const alternar = (id: string) =>
@@ -69,16 +74,21 @@ export function MemoriasGuardadas({ extension }: { extension: string }) {
         actions={
           visibles.length > 0 && (
             <>
-              {elegidas.length > 0 && (
+              {empresasService.disponible && propiasElegidas.length > 0 && (
+                <Button size="sm" variant="ghost" icon={Share2} onClick={() => setCompartiendo(true)}>
+                  Compartir ({propiasElegidas.length})
+                </Button>
+              )}
+              {propiasElegidas.length > 0 && (
                 <Button
                   size="sm"
                   variant="ghost"
                   icon={Trash2}
                   loading={eliminando}
                   disabled={eliminando}
-                  onClick={() => eliminar(elegidas.map((m) => m.id))}
+                  onClick={() => eliminar(propiasElegidas.map((m) => m.id))}
                 >
-                  Eliminar ({elegidas.length})
+                  Eliminar ({propiasElegidas.length})
                 </Button>
               )}
               <Button size="sm" variant="outline" icon={FileSpreadsheet} onClick={() => abrir('excel')}>
@@ -158,6 +168,13 @@ export function MemoriasGuardadas({ extension }: { extension: string }) {
                       {m.memoria.herramienta}
                       {m.versionNormativa && ` · ${m.versionNormativa}`}
                     </p>
+                    {m.organizacion && (
+                      <p className="mt-1 text-xs text-brand-700">
+                        <Building2 className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />
+                        {m.organizacion.nombre}
+                        {m.propia === false && m.autor && <span className="text-slate-500"> · por {m.autor.nombre}</span>}
+                      </p>
+                    )}
                   </Td>
                   <Td>
                     <div className="flex items-center gap-2">
@@ -170,7 +187,9 @@ export function MemoriasGuardadas({ extension }: { extension: string }) {
                   <Td>
                     <div className="flex justify-end gap-1">
                       <Button size="sm" variant="ghost" icon={FileText} aria-label="Informe de este cálculo" onClick={() => abrir('informe', m.id)} />
-                      <Button size="sm" variant="ghost" icon={Trash2} aria-label="Eliminar cálculo" disabled={eliminando} onClick={() => eliminar([m.id])} />
+                      {m.propia !== false && (
+                        <Button size="sm" variant="ghost" icon={Trash2} aria-label="Eliminar cálculo" disabled={eliminando} onClick={() => eliminar([m.id])} />
+                      )}
                     </div>
                   </Td>
                 </Tr>
@@ -179,6 +198,16 @@ export function MemoriasGuardadas({ extension }: { extension: string }) {
           </Table>
         )}
       </CardBody>
+      {compartiendo && (
+        <CompartirMemoriasModal
+          ids={propiasElegidas.map((m) => m.id)}
+          onClose={() => setCompartiendo(false)}
+          onListo={() => {
+            setCompartiendo(false);
+            setSeleccion(new Set());
+          }}
+        />
+      )}
       <DatosInformeModal abierto={accion !== null} onClose={() => setAccion(null)} memorias={paraInforme.map((m) => m.memoria)} accion={accion ?? 'informe'} />
     </Card>
   );

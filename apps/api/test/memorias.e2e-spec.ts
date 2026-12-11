@@ -1,14 +1,8 @@
-import 'dotenv/config';
-import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import * as argon2 from 'argon2';
 import request from 'supertest';
-import { AppModule } from '../src/app.module';
-import { configurarApp } from '../src/app.setup';
-import { ENV } from '../src/config/config.module';
-import type { Env } from '../src/config/env';
-import { PrismaService } from '../src/prisma/prisma.service';
-import { StorageService } from '../src/storage/storage.service';
+import type { PrismaService } from '../src/prisma/prisma.service';
+import { crearApp, rutValido } from './utilidades';
 
 /**
  * Flujo completo: registro → aprobación → login en dos «equipos» → guardar, importar,
@@ -19,17 +13,6 @@ const sufijo = Date.now().toString(36);
 const EMAIL = `e2e-${sufijo}@prueba.cl`;
 const ADMIN_EMAIL = `e2e-admin-${sufijo}@prueba.cl`;
 const PASSWORD = 'Prueba#2026x';
-// RUT válidos generados a partir del sufijo para no chocar con datos existentes
-function rutValido(cuerpo: number): string {
-  let suma = 0;
-  let m = 2;
-  for (const d of String(cuerpo).split('').reverse()) {
-    suma += Number(d) * m;
-    m = m === 7 ? 2 : m + 1;
-  }
-  const r = 11 - (suma % 11);
-  return `${cuerpo}-${r === 11 ? '0' : r === 10 ? 'K' : r}`;
-}
 const base = 30_000_000 + (Date.now() % 9_000_000);
 const RUT = rutValido(base);
 const ADMIN_RUT = rutValido(base + 1);
@@ -47,26 +30,9 @@ const memoria = (titulo: string, extension = 'caida-tension') => ({
 describe('Memorias de cálculo por usuario (e2e)', () => {
   let app: NestExpressApplication;
   let prisma: PrismaService;
-  const almacen = new Map<string, Buffer>();
 
   beforeAll(async () => {
-    const modulo = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(StorageService)
-      .useValue({
-        guardar: async (prefijo: string, contenido: Buffer, nombreOriginal: string, mimeType: string) => {
-          const objectKey = `${prefijo}/${Date.now()}-${nombreOriginal}`;
-          almacen.set(objectKey, contenido);
-          return { objectKey, nombreOriginal, mimeType, tamano: contenido.length, sha256: 'x' };
-        },
-        eliminar: async (k: string) => void almacen.delete(k),
-        urlDescarga: async (k: string) => ({ url: `memoria://${k}`, expiraEn: new Date().toISOString() }),
-        verificar: async () => undefined,
-      })
-      .compile();
-    app = modulo.createNestApplication<NestExpressApplication>({ bodyParser: false });
-    configurarApp(app, app.get<Env>(ENV));
-    await app.init();
-    prisma = app.get(PrismaService);
+    ({ app, prisma } = await crearApp());
     await prisma.user.create({
       data: {
         nombreCompleto: 'Admin E2E',
