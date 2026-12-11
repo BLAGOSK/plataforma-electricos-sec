@@ -1,7 +1,9 @@
 import { db, guardarDb, nuevoId } from '@/mocks/db';
 import type { Documento, EsquemaRevision, NuevaRevisionPayload, NuevoDocumentoPayload } from '@/types/documento';
 import { archivoDesdeFile } from './archivos';
+import { categoriaApi, documentoDesdeApi, esquemaApi, type DocumentoApi } from './api/proyectos';
 import { emitirCambio } from './eventos';
+import { http, USE_MOCKS } from './http';
 import { clonar, delay, ServiceError } from './mockDelay';
 
 function porId(id: string): Documento {
@@ -49,7 +51,7 @@ export function revisionValida(esquema: EsquemaRevision, numero: string): boolea
   return esquema === 'letras' ? /^[A-Z]{1,2}$/.test(numero) : /^\d{1,3}$/.test(numero);
 }
 
-export const documentosService = {
+const documentosMock = {
   async listarPorProyecto(proyectoId: string): Promise<Documento[]> {
     await delay(150);
     return clonar(db.documentos.filter((d) => d.proyectoId === proyectoId));
@@ -123,3 +125,41 @@ export const documentosService = {
     emitirCambio('proyectos');
   },
 };
+
+/** Documentos en la API: los archivos se guardan en el almacenamiento S3 y se ven con URLs temporales. */
+const documentosApi: typeof documentosMock = {
+  async listarPorProyecto(proyectoId) {
+    return (await http<DocumentoApi[]>(`/proyectos/${encodeURIComponent(proyectoId)}/documentos`)).map(documentoDesdeApi);
+  },
+  async obtener(id) {
+    return documentoDesdeApi(await http<DocumentoApi>(`/documentos/${encodeURIComponent(id)}`));
+  },
+  async crear(proyectoId, _usuarioId, payload) {
+    const f = new FormData();
+    f.set('nombre', payload.nombre.trim());
+    f.set('categoria', categoriaApi(payload.categoria));
+    if (payload.requisitoId) f.set('documentoRequeridoId', payload.requisitoId);
+    f.set('esquemaRevision', esquemaApi(payload.esquemaRevision));
+    f.set('codigo', payload.numeroRevision.trim().toUpperCase());
+    f.set('comentario', payload.comentario.trim());
+    f.set('archivo', payload.archivo);
+    const d = documentoDesdeApi(await http<DocumentoApi>(`/proyectos/${encodeURIComponent(proyectoId)}/documentos`, { method: 'POST', body: f }));
+    emitirCambio('proyectos');
+    return d;
+  },
+  async subirRevision(documentoId, _usuarioId, payload) {
+    const f = new FormData();
+    f.set('codigo', payload.numero.trim().toUpperCase());
+    f.set('comentario', payload.comentario.trim());
+    f.set('archivo', payload.archivo);
+    const d = documentoDesdeApi(await http<DocumentoApi>(`/documentos/${encodeURIComponent(documentoId)}/revisiones`, { method: 'POST', body: f }));
+    emitirCambio('proyectos');
+    return d;
+  },
+  async eliminar(documentoId) {
+    await http(`/documentos/${encodeURIComponent(documentoId)}`, { method: 'DELETE' });
+    emitirCambio('proyectos');
+  },
+};
+
+export const documentosService = USE_MOCKS ? documentosMock : documentosApi;

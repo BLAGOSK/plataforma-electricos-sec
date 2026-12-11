@@ -2,7 +2,9 @@ import { db, guardarDb, nuevoId } from '@/mocks/db';
 import type { EstadoProyecto, FiltrosProyectos, Proyecto, ProyectoPayload, ProyectoResumen } from '@/types/proyecto';
 import type { Usuario } from '@/types/usuario';
 import { coincide } from '@/utils/texto';
+import { estadoProyectoApi, proyectoDesdeApi, type ProyectoApi } from './api/proyectos';
 import { emitirCambio } from './eventos';
+import { http, USE_MOCKS } from './http';
 import { clonar, delay, ServiceError } from './mockDelay';
 
 function porId(id: string): Proyecto {
@@ -35,7 +37,7 @@ function tocar(p: Proyecto) {
   p.fechaActualizacion = new Date().toISOString();
 }
 
-export const proyectosService = {
+const proyectosMock = {
   async listar(usuario: Usuario, filtros: FiltrosProyectos = {}): Promise<ProyectoResumen[]> {
     await delay(200);
     return clonar(
@@ -127,3 +129,66 @@ export const proyectosService = {
     emitirCambio('proyectos');
   },
 };
+
+const ruta = (id: string) => `/proyectos/${encodeURIComponent(id)}`;
+
+function cuerpoProyecto(p: ProyectoPayload) {
+  return JSON.stringify({
+    nombre: p.nombre,
+    descripcion: p.descripcion || null,
+    cliente: { nombre: p.cliente.nombre, rut: p.cliente.rut || null, email: p.cliente.email || null, telefono: p.cliente.telefono || null },
+    direccion: p.direccion,
+    comuna: p.comuna,
+    region: p.region,
+    potenciaKw: p.potenciaKw,
+    tipoTEId: p.tipoTEId,
+  });
+}
+
+/** Proyectos en la API: el eléctrico ve los suyos y el administrador todos (lo decide el servidor). */
+const proyectosApi: typeof proyectosMock = {
+  async listar(_usuario, filtros = {}) {
+    const q = new URLSearchParams();
+    if (filtros.q) q.set('q', filtros.q);
+    if (filtros.estado) q.set('estado', estadoProyectoApi(filtros.estado));
+    if (filtros.tipoTEId) q.set('tipoTEId', filtros.tipoTEId);
+    return (await http<ProyectoApi[]>(`/proyectos?${q}`)).map(proyectoDesdeApi);
+  },
+  async contarPorEstado() {
+    const c = await http<Record<string, number>>('/proyectos/conteo');
+    return { borrador: c.BORRADOR ?? 0, en_desarrollo: c.EN_DESARROLLO ?? 0, listo_para_declarar: c.LISTO_PARA_DECLARAR ?? 0, declarado: c.DECLARADO ?? 0 };
+  },
+  async obtener(id) {
+    return proyectoDesdeApi(await http<ProyectoApi>(ruta(id)));
+  },
+  async crear(_usuarioId, payload) {
+    const p = proyectoDesdeApi(await http<ProyectoApi>('/proyectos', { method: 'POST', body: cuerpoProyecto(payload) }));
+    emitirCambio('proyectos');
+    return p;
+  },
+  async actualizar(id, payload) {
+    const actual = await proyectosApi.obtener(id);
+    const p = proyectoDesdeApi(await http<ProyectoApi>(ruta(id), { method: 'PUT', body: cuerpoProyecto({ ...actual, ...payload }) }));
+    emitirCambio('proyectos');
+    return p;
+  },
+  async cambiarEstado(id, estado, declaracion) {
+    const p = proyectoDesdeApi(
+      await http<ProyectoApi>(`${ruta(id)}/estado`, {
+        method: 'PATCH',
+        body: JSON.stringify({ estado: estadoProyectoApi(estado), folioSec: declaracion?.folioSec.trim() || undefined, fechaDeclaracion: declaracion?.fecha || undefined }),
+      }),
+    );
+    emitirCambio('proyectos');
+    return p;
+  },
+  async alternarRequisito(id, requisitoId) {
+    return http<string[]>(`${ruta(id)}/requisitos/${encodeURIComponent(requisitoId)}`, { method: 'POST' });
+  },
+  async eliminar(id) {
+    await http(ruta(id), { method: 'DELETE' });
+    emitirCambio('proyectos');
+  },
+};
+
+export const proyectosService = USE_MOCKS ? proyectosMock : proyectosApi;

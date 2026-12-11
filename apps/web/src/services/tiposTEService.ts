@@ -1,6 +1,8 @@
 import { db, guardarDb, nuevoId } from '@/mocks/db';
 import type { TipoTE, TipoTEPayload } from '@/types/tipoTE';
+import { categoriaApi, tipoTEDesdeApi, type TipoTEApi } from './api/proyectos';
 import { emitirCambio } from './eventos';
+import { http, USE_MOCKS } from './http';
 import { clonar, delay, ServiceError } from './mockDelay';
 
 function porId(id: string): TipoTE {
@@ -15,7 +17,7 @@ function validarCodigoUnico(codigo: string, exceptoId?: string) {
   }
 }
 
-export const tiposTEService = {
+const tiposTEMock = {
   async listar(opciones: { soloActivos?: boolean } = {}): Promise<TipoTE[]> {
     await delay(150);
     const lista = opciones.soloActivos ? db.tiposTE.filter((t) => t.activo) : db.tiposTE;
@@ -68,3 +70,44 @@ export const tiposTEService = {
     }, {});
   },
 };
+
+const cuerpoTipo = (p: TipoTEPayload) =>
+  JSON.stringify({
+    codigo: p.codigo,
+    nombre: p.nombre,
+    descripcion: p.descripcion,
+    activo: p.activo,
+    referencial: p.referencial,
+    documentosRequeridos: p.documentosRequeridos.map((d) => ({ ...d, categoria: categoriaApi(d.categoria) })),
+    guia: p.guia,
+    requisitos: p.requisitos,
+  });
+
+/** Catálogo en la API. El material de apoyo de cada tipo se administra desde Aprendizaje. */
+const tiposTEApi: typeof tiposTEMock = {
+  async listar(opciones = {}) {
+    return (await http<TipoTEApi[]>(`/tipos-te${opciones.soloActivos ? '?activos=true' : ''}`)).map(tipoTEDesdeApi);
+  },
+  async obtener(id) {
+    return tipoTEDesdeApi(await http<TipoTEApi>(`/tipos-te/${encodeURIComponent(id)}`));
+  },
+  async crear(payload) {
+    const t = tipoTEDesdeApi(await http<TipoTEApi>('/tipos-te', { method: 'POST', body: cuerpoTipo(payload) }));
+    emitirCambio('proyectos');
+    return t;
+  },
+  async actualizar(id, payload) {
+    const t = tipoTEDesdeApi(await http<TipoTEApi>(`/tipos-te/${encodeURIComponent(id)}`, { method: 'PUT', body: cuerpoTipo(payload) }));
+    emitirCambio('proyectos');
+    return t;
+  },
+  async eliminar(id) {
+    await http(`/tipos-te/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    emitirCambio('proyectos');
+  },
+  async proyectosPorTipo() {
+    return http<Record<string, number>>('/tipos-te/uso');
+  },
+};
+
+export const tiposTEService = USE_MOCKS ? tiposTEMock : tiposTEApi;
