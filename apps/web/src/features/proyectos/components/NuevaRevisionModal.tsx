@@ -88,7 +88,7 @@ export function NuevaRevisionModal({ documento, onClose }: Props) {
         <div className="flex items-center gap-3 rounded-lg bg-slate-50 px-4 py-3 text-sm">
           <span className="text-slate-500">Vigente:</span>
           <Badge color="gray">Rev. {vigente?.numero}</Badge>
-          <ArrowRight className="h-4 w-4 text-slate-400" />
+          <ArrowRight className="h-4 w-4 text-slate-500" />
           <span className="text-slate-500">Nueva:</span>
           <Badge color="green">Rev. {numero || '—'}</Badge>
         </div>

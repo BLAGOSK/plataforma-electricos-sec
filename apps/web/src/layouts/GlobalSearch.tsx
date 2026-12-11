@@ -80,7 +80,7 @@ export function GlobalSearch() {
 
   return (
     <div ref={contenedorRef} className="relative w-full max-w-md">
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
       <input
         ref={inputRef}
         type="search"
@@ -95,7 +95,7 @@ export function GlobalSearch() {
         className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-14 text-sm placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/20"
         aria-label="Buscar en la plataforma"
       />
-      <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-slate-200 bg-white px-1.5 text-[10px] font-medium text-slate-400 md:block">
+      <kbd className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-slate-200 bg-white px-1.5 text-[10px] font-medium text-slate-500 md:block">
         Ctrl K
       </kbd>
 
@@ -110,7 +110,7 @@ export function GlobalSearch() {
           ) : (
             Object.entries(grupos).map(([grupo, items]) => (
               <div key={grupo} className="py-1">
-                <p className="px-4 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{grupo}</p>
+                <p className="px-4 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{grupo}</p>
                 {items.map((r) => {
                   const idx = resultados.indexOf(r);
                   return (
@@ -128,7 +128,7 @@ export function GlobalSearch() {
                         <span className="block truncate text-sm font-medium text-slate-800">{r.titulo}</span>
                         {r.subtitulo && <span className="block truncate text-xs text-slate-500">{r.subtitulo}</span>}
                       </span>
-                      {idx === activo && <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-slate-400" />}
+                      {idx === activo && <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-slate-500" />}
                     </button>
                   );
                 })}

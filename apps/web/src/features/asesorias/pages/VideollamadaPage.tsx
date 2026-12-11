@@ -104,10 +104,10 @@ export function VideollamadaPage() {
             {cam ? (
               <div className="flex flex-col items-center gap-3">
                 <Avatar nombre={usuario.nombre} size="xl" />
-                <span className="text-xs text-slate-400">Vista previa de tu cámara (simulada)</span>
+                <span className="text-xs text-slate-500">Vista previa de tu cámara (simulada)</span>
               </div>
             ) : (
-              <span className="flex flex-col items-center gap-2 text-sm text-slate-400">
+              <span className="flex flex-col items-center gap-2 text-sm text-slate-500">
                 <VideoOff className="h-8 w-8" /> Cámara apagada
               </span>
             )}
@@ -121,7 +121,7 @@ export function VideollamadaPage() {
               <p className="text-sm text-slate-500">Reunión con</p>
               <p className="text-lg font-semibold text-slate-900">{reunion.asesorNombre}</p>
               <p className="mt-1 text-sm text-slate-600">{reunion.tema}</p>
-              <p className="mt-1 text-xs text-slate-400">{formatFechaHora(reunion.fechaInicio)} · {reunion.duracionMin} min</p>
+              <p className="mt-1 text-xs text-slate-500">{formatFechaHora(reunion.fechaInicio)} · {reunion.duracionMin} min</p>
             </div>
             <div className="flex items-center gap-2 text-sm text-emerald-700">
               <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" />
@@ -145,12 +145,12 @@ export function VideollamadaPage() {
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{reunion.tema}</p>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-slate-500">
             <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-red-500" />
             {duracion} · {reunion.asesorNombre}
           </p>
         </div>
-        <Settings className="h-5 w-5 text-slate-400" />
+        <Settings className="h-5 w-5 text-slate-500" />
       </div>
 
       <div className="flex h-[calc(100vh-19rem)] min-h-[24rem]">
@@ -174,7 +174,7 @@ export function VideollamadaPage() {
           </div>
           {/* Vista propia */}
           <div className="absolute bottom-8 right-8 flex h-28 w-40 items-center justify-center overflow-hidden rounded-lg border border-white/20 bg-slate-800 shadow-xl sm:h-32 sm:w-48">
-            {cam ? <Avatar nombre={usuario.nombre} size="lg" /> : <VideoOff className="h-6 w-6 text-slate-400" />}
+            {cam ? <Avatar nombre={usuario.nombre} size="lg" /> : <VideoOff className="h-6 w-6 text-slate-500" />}
             <span className="absolute bottom-1.5 left-1.5 flex items-center gap-1 rounded bg-black/50 px-1.5 py-0.5 text-[11px]">
               {!mic && <MicOff className="h-3 w-3 text-red-400" />} Tú {mano && '✋'}
             </span>
@@ -187,7 +187,7 @@ export function VideollamadaPage() {
             {panel === 'chat' ? (
               <div className="flex flex-1 flex-col justify-end gap-2 p-4 text-sm">
                 <p className="rounded-lg bg-white/10 px-3 py-2">
-                  <span className="block text-xs text-slate-400">{reunion.asesorNombre.split(' ')[0]}</span>Hola, ¿me escuchas bien?
+                  <span className="block text-xs text-slate-500">{reunion.asesorNombre.split(' ')[0]}</span>Hola, ¿me escuchas bien?
                 </p>
                 <input disabled placeholder="Chat simulado" className="rounded-lg bg-white/5 px-3 py-2 text-sm placeholder:text-slate-500" />
               </div>

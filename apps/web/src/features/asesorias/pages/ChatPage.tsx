@@ -56,11 +56,11 @@ function Burbuja({ m, nombre, propio }: { m: Mensaje; nombre: string; propio: bo
                 <span className="block truncate text-sm font-medium text-slate-800">{a.nombre}</span>
                 <span className="block text-xs text-slate-500">{disponible ? formatBytes(a.tamano) : 'No disponible (sesión anterior)'}</span>
               </span>
-              {disponible && <Download className="h-4 w-4 shrink-0 text-slate-400" />}
+              {disponible && <Download className="h-4 w-4 shrink-0 text-slate-500" />}
             </button>
           );
         })}
-        <p className={cn('text-[11px] text-slate-400', propio && 'text-right')}>{formatHora(m.fecha)}</p>
+        <p className={cn('text-[11px] text-slate-500', propio && 'text-right')}>{formatHora(m.fecha)}</p>
       </div>
     </div>
   );
@@ -146,7 +146,7 @@ export function ChatPage() {
         <aside className={cn('flex w-full flex-col border-r border-slate-200 md:w-80', conversacionId && 'hidden md:flex')}>
           <div className="border-b border-slate-100 p-3">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
               <input value={filtro} onChange={(e) => setFiltro(e.target.value)} placeholder="Buscar conversación…" className="form-control pl-9" aria-label="Buscar conversación" />
             </div>
           </div>
@@ -168,14 +168,14 @@ export function ChatPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-baseline justify-between gap-2">
                       <p className={cn('truncate text-sm', c.noLeidos ? 'font-semibold text-slate-900' : 'font-medium text-slate-800')}>{contraparte(c)}</p>
-                      <span className="shrink-0 text-[11px] text-slate-400">{tiempoRelativo(c.actualizada)}</span>
+                      <span className="shrink-0 text-[11px] text-slate-500">{tiempoRelativo(c.actualizada)}</span>
                     </div>
                     <p className="truncate text-xs text-slate-500">
                       {c.comoAsesor && <span className="mr-1 rounded bg-accent-100 px-1 text-[10px] font-semibold uppercase text-accent-800">Asesor</span>}
                       {c.asunto}
                     </p>
                     <div className="flex items-center justify-between gap-2">
-                      <p className={cn('truncate text-xs', c.noLeidos ? 'text-slate-800' : 'text-slate-400')}>
+                      <p className={cn('truncate text-xs', c.noLeidos ? 'text-slate-800' : 'text-slate-500')}>
                         {c.ultimoMensaje?.autor === ladoPropio(c) && 'Tú: '}
                         {c.ultimoMensaje?.texto || (c.ultimoMensaje?.adjuntos.length ? '📎 Archivo adjunto' : '')}
                       </p>

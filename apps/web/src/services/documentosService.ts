@@ -1,9 +1,11 @@
+import { armarExpediente, nombreZipExpediente, type ArchivoExpediente, type DatosExpediente } from '@electricos/shared';
 import { db, guardarDb, nuevoId } from '@/mocks/db';
-import type { Documento, EsquemaRevision, NuevaRevisionPayload, NuevoDocumentoPayload } from '@/types/documento';
-import { archivoDesdeFile } from './archivos';
+import type { CategoriaDocumento, Documento, EsquemaRevision, NuevaRevisionPayload, NuevoDocumentoPayload } from '@/types/documento';
+import { estadosProyecto } from '@/utils/estados';
+import { archivoDesdeFile, archivoDisponible } from './archivos';
 import { categoriaApi, documentoDesdeApi, esquemaApi, type DocumentoApi } from './api/proyectos';
 import { emitirCambio } from './eventos';
-import { http, USE_MOCKS } from './http';
+import { http, httpArchivo, USE_MOCKS } from './http';
 import { clonar, delay, ServiceError } from './mockDelay';
 
 function porId(id: string): Documento {
@@ -51,7 +53,74 @@ export function revisionValida(esquema: EsquemaRevision, numero: string): boolea
   return esquema === 'letras' ? /^[A-Z]{1,2}$/.test(numero) : /^\d{1,3}$/.test(numero);
 }
 
+/** Expediente descargable: archivo ZIP y nombre sugerido. */
+export interface ArchivoDescarga {
+  blob: Blob;
+  nombre: string;
+}
+
+const ETIQUETA_CATEGORIA: Record<CategoriaDocumento, string> = {
+  planos: 'Planos',
+  memoria_calculo: 'Memoria de cálculo',
+  fotografias: 'Fotografías',
+  cuadros_carga: 'Cuadros de carga',
+  certificados: 'Certificados',
+  otros: 'Otros',
+};
+const ORDEN_CATEGORIA = Object.keys(ETIQUETA_CATEGORIA) as CategoriaDocumento[];
+
+async function leerArchivoMock(url: string): Promise<ArchivoExpediente> {
+  if (!archivoDisponible({ url })) return null;
+  try {
+    const r = await fetch(url);
+    return r.ok ? new Uint8Array(await r.arrayBuffer()) : null;
+  } catch {
+    return null;
+  }
+}
+
 const documentosMock = {
+  /** Expediente ZIP del proyecto (revisión vigente de cada documento + índice). */
+  async expediente(proyectoId: string): Promise<ArchivoDescarga> {
+    await delay(200);
+    const p = db.proyectos.find((x) => x.id === proyectoId);
+    if (!p) throw new ServiceError('Proyecto no encontrado', 404);
+    const tipo = db.tiposTE.find((t) => t.id === p.tipoTEId);
+    const docs = db.documentos
+      .filter((d) => d.proyectoId === proyectoId && d.revisiones.length)
+      .sort((a, b) => ORDEN_CATEGORIA.indexOf(a.categoria) - ORDEN_CATEGORIA.indexOf(b.categoria));
+    const datos: DatosExpediente = {
+      codigo: p.codigo,
+      nombre: p.nombre,
+      tipoTE: tipo ? `${tipo.codigo} · ${tipo.nombre}` : '',
+      estado: estadosProyecto[p.estado].label,
+      propietario: nombreAutor(p.usuarioId),
+      cliente: [p.cliente.nombre, p.cliente.rut].filter(Boolean).join(' · '),
+      direccion: `${p.direccion}, ${p.comuna}, ${p.region}`,
+      potenciaKw: p.potenciaKw,
+      folioSec: p.folioSec,
+      requisitos: (tipo?.documentosRequeridos ?? []).map((r) => ({ nombre: r.nombre, obligatorio: r.obligatorio, documento: docs.find((d) => d.requisitoId === r.id)?.nombre })),
+      documentos: docs.map((d) => {
+        const r = d.revisiones.at(-1)!;
+        return {
+          nombre: d.nombre,
+          categoria: ETIQUETA_CATEGORIA[d.categoria],
+          revision: r.numero,
+          comentario: r.comentario,
+          archivoNombre: r.archivo.nombre,
+          fecha: r.fecha,
+          autor: r.autorNombre,
+          tamano: r.archivo.tamano,
+          requisito: tipo?.documentosRequeridos.find((x) => x.id === d.requisitoId)?.nombre,
+        };
+      }),
+      generado: new Date(),
+    };
+    const archivos = await Promise.all(docs.map((d) => leerArchivoMock(d.revisiones.at(-1)!.archivo.url)));
+    return { blob: new Blob([armarExpediente(datos, archivos)], { type: 'application/zip' }), nombre: nombreZipExpediente(datos) };
+  },
+
+
   async listarPorProyecto(proyectoId: string): Promise<Documento[]> {
     await delay(150);
     return clonar(db.documentos.filter((d) => d.proyectoId === proyectoId));
@@ -128,6 +197,9 @@ const documentosMock = {
 
 /** Documentos en la API: los archivos se guardan en el almacenamiento S3 y se ven con URLs temporales. */
 const documentosApi: typeof documentosMock = {
+  async expediente(proyectoId) {
+    return httpArchivo(`/proyectos/${encodeURIComponent(proyectoId)}/expediente`, 'expediente.zip');
+  },
   async listarPorProyecto(proyectoId) {
     return (await http<DocumentoApi[]>(`/proyectos/${encodeURIComponent(proyectoId)}/documentos`)).map(documentoDesdeApi);
   },

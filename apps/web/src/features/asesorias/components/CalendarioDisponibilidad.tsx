@@ -54,7 +54,7 @@ export function CalendarioDisponibilidad({ dias, seleccionado, onSeleccionar }: 
       </div>
       <div className="grid grid-cols-7 gap-1 text-center">
         {DIAS.map((d) => (
-          <span key={d} className="py-1 text-xs font-medium text-slate-400">
+          <span key={d} className="py-1 text-xs font-medium text-slate-500">
             {d}
           </span>
         ))}

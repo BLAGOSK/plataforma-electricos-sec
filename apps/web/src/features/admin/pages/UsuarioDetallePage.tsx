@@ -74,7 +74,7 @@ export function UsuarioDetallePage() {
             <p className="text-sm text-slate-500">
               {u.rut} · {u.email}
             </p>
-            <p className="mt-1 text-xs text-slate-400">Registrado el {formatFechaHora(u.fechaRegistro)}</p>
+            <p className="mt-1 text-xs text-slate-500">Registrado el {formatFechaHora(u.fechaRegistro)}</p>
           </div>
           {!esAdmin && (
             <div className="flex flex-wrap gap-2">

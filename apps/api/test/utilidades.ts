@@ -30,6 +30,11 @@ export async function crearApp(): Promise<{ app: NestExpressApplication; prisma:
         return { objectKey, nombreOriginal, mimeType, tamano: contenido.length, sha256: 'x' };
       },
       eliminar: async (k: string) => void almacen.delete(k),
+      leer: async (k: string) => {
+        const b = almacen.get(k);
+        if (!b) throw new Error(`No existe ${k}`);
+        return b;
+      },
       urlDescarga: async (k: string) => ({ url: `memoria://${k}`, expiraEn: new Date().toISOString() }),
       verificar: async () => undefined,
     })

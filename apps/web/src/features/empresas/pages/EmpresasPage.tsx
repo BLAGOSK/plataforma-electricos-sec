@@ -137,15 +137,15 @@ export function EmpresasPage() {
                       <div className="mt-auto flex items-center justify-between text-sm text-slate-600">
                         <span className="flex items-center gap-4">
                           <span className="flex items-center gap-1.5">
-                            <Users className="h-4 w-4 text-slate-400" />
+                            <Users className="h-4 w-4 text-slate-500" />
                             {e.miembros} miembro{e.miembros === 1 ? '' : 's'}
                           </span>
                           <span className="flex items-center gap-1.5">
-                            <FileText className="h-4 w-4 text-slate-400" />
+                            <FileText className="h-4 w-4 text-slate-500" />
                             {e.calculos} cálculo{e.calculos === 1 ? '' : 's'}
                           </span>
                         </span>
-                        <ChevronRight className="h-4 w-4 text-slate-400 group-hover:text-brand-600" />
+                        <ChevronRight className="h-4 w-4 text-slate-500 group-hover:text-brand-600" />
                       </div>
                     </CardBody>
                   </Card>

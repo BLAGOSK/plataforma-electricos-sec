@@ -151,6 +151,7 @@ usan la API y PostgreSQL; los archivos se guardan en el almacenamiento S3 (MinIO
 | `POST /api/proyectos/:id/requisitos/:requisitoId` | Marca o desmarca un requisito del checklist de apoyo. |
 | `GET/POST /api/proyectos/:id/documentos` | Documentos con revisiones · subir documento (multipart, campo `archivo`). |
 | `GET/DELETE /api/documentos/:id` · `POST /api/documentos/:id/revisiones` | Detalle · eliminar · nueva revisión (queda como única vigente). |
+| `GET /api/proyectos/:id/expediente` | Expediente ZIP: revisión vigente de cada documento en carpetas por categoría, `LEEME.txt` (datos del proyecto, documentos requeridos cargados y faltantes, SHA-256) e `indice.csv`. Hasta 300 MB; un archivo ilegible queda anotado en el índice. |
 | `GET /api/tipos-te` · `POST/PUT/DELETE /api/tipos-te/:id` (admin) | Catálogo de tipos TE. |
 
 - El eléctrico ve y gestiona sus proyectos; el administrador ve todos. Un proyecto ajeno responde 404.

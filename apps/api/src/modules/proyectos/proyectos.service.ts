@@ -16,7 +16,7 @@ const INCLUIR = {
 
 export type ProyectoCompleto = Prisma.ProyectoGetPayload<{ include: typeof INCLUIR }>;
 
-const ETIQUETA_ESTADO: Record<string, string> = {
+export const ETIQUETA_ESTADO: Record<string, string> = {
   BORRADOR: 'Borrador',
   EN_DESARROLLO: 'En desarrollo',
   LISTO_PARA_DECLARAR: 'Listo para declarar',

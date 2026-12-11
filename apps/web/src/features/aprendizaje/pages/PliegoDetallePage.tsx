@@ -93,7 +93,7 @@ export function PliegoDetallePage() {
                   <dt className="mb-1 text-xs text-slate-500">Tipos TE relacionados</dt>
                   <dd>
                     <TETags ids={doc.tiposTE} porId={porId} enlazarA="/aprendizaje" />
-                    {doc.tiposTE.length === 0 && <span className="text-slate-400">—</span>}
+                    {doc.tiposTE.length === 0 && <span className="text-slate-500">—</span>}
                   </dd>
                 </div>
               </dl>
@@ -109,7 +109,7 @@ export function PliegoDetallePage() {
                     <Link to={`/aprendizaje/videos/${v.id}`} className="flex items-start gap-3 px-5 py-3 text-sm hover:bg-slate-50">
                       <PlayCircle className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
                       <span className="flex-1 text-slate-700">{v.titulo}</span>
-                      <span className="shrink-0 text-xs text-slate-400">{formatDuracion(v.duracionSeg)}</span>
+                      <span className="shrink-0 text-xs text-slate-500">{formatDuracion(v.duracionSeg)}</span>
                     </Link>
                   </li>
                 ))}

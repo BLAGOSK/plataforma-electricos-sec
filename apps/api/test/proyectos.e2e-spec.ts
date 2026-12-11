@@ -131,6 +131,31 @@ describe('Proyectos y documentos (e2e)', () => {
     await http().get(`/api/documentos/${documentoId}`).set(como('otro')).expect(404);
   });
 
+  it('descarga el expediente ZIP con la revisión vigente y el índice', async () => {
+    await http().get(`/api/proyectos/${proyectoId}/expediente`).set(como('otro')).expect(404);
+    const r = await http()
+      .get(`/api/proyectos/${proyectoId}/expediente`)
+      .set(como('juan'))
+      .buffer(true)
+      .parse((res, cb) => {
+        const partes: Buffer[] = [];
+        res.on('data', (c: Buffer) => partes.push(c));
+        res.on('end', () => cb(null, Buffer.concat(partes)));
+      })
+      .expect(200);
+    expect(r.headers['content-type']).toBe('application/zip');
+    expect(r.headers['content-disposition']).toMatch(/^attachment; filename="PRY-\d{4}-\d{3}_Casa_Las_Condes_-_expediente\.zip"$/);
+    const zip = r.body as Buffer;
+    expect(zip.readUInt32LE(0)).toBe(0x04034b50);
+    expect(zip.readUInt16LE(zip.length - 22 + 10)).toBe(3); // LEEME, índice y el plano vigente
+    const texto = zip.toString('utf8');
+    expect(texto).toContain('01 Planos/Plano de planta - Rev B.pdf');
+    expect(texto).toContain('%PDF-1.4 B');
+    expect(texto).not.toContain('Plano de planta - Rev A');
+    expect(texto).toContain('[x] Plano → Plano de planta');
+    expect(texto).toContain('1 de 1 obligatorios cargados');
+  });
+
   it('marca requisitos del checklist y declara con folio', async () => {
     expect((await http().post(`/api/proyectos/${proyectoId}/requisitos/${requisito}`).set(como('juan')).expect(200)).body).toEqual([requisito]);
     expect((await http().post(`/api/proyectos/${proyectoId}/requisitos/${requisito}`).set(como('juan')).expect(200)).body).toEqual([]);

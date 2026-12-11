@@ -64,18 +64,18 @@ export function AsesorPerfilPage() {
               {asesor.totalResenas > 0 ? (
                 <StarRating value={asesor.calificacion} mostrarValor totalResenas={asesor.totalResenas} />
               ) : (
-                <span className="text-sm text-slate-400">Sin reseñas aún</span>
+                <span className="text-sm text-slate-500">Sin reseñas aún</span>
               )}
             </div>
             <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">
               <span className="inline-flex items-center gap-1.5">
-                <Briefcase className="h-4 w-4 text-slate-400" /> {asesor.aniosExperiencia} años
+                <Briefcase className="h-4 w-4 text-slate-500" /> {asesor.aniosExperiencia} años
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-slate-400" /> {asesor.comuna}, {asesor.region}
+                <MapPin className="h-4 w-4 text-slate-500" /> {asesor.comuna}, {asesor.region}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <Mail className="h-4 w-4 text-slate-400" /> {asesor.email}
+                <Mail className="h-4 w-4 text-slate-500" /> {asesor.email}
               </span>
               <span className="font-semibold text-slate-800">{formatCLP(asesor.tarifaHora)} / hora (referencial)</span>
             </div>
@@ -173,7 +173,7 @@ export function AsesorPerfilPage() {
                           <Avatar nombre={r.usuarioNombre} size="sm" />
                           <span className="text-sm font-medium text-slate-900">{r.usuarioNombre}</span>
                         </div>
-                        <span className="text-xs text-slate-400">{formatFecha(r.fecha)}</span>
+                        <span className="text-xs text-slate-500">{formatFecha(r.fecha)}</span>
                       </div>
                       <div className="mt-2">
                         <StarRating value={r.calificacion} size="sm" />
@@ -207,7 +207,7 @@ export function AsesorPerfilPage() {
                   <li key={i} className="flex justify-between gap-2">
                     <span className="text-slate-600">{dias[b.diaSemana]}</span>
                     <span className="inline-flex items-center gap-1 font-medium text-slate-900">
-                      <Clock className="h-3.5 w-3.5 text-slate-400" /> {b.inicio} – {b.fin}
+                      <Clock className="h-3.5 w-3.5 text-slate-500" /> {b.inicio} – {b.fin}
                     </span>
                   </li>
                 ))}

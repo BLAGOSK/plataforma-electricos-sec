@@ -4,7 +4,7 @@ import { CheckCircle2, MinusCircle, XCircle } from 'lucide-react';
 export function Verificacion({ ok, texto }: { ok: boolean | null; texto?: boolean }) {
   if (ok === null)
     return (
-      <span className="inline-flex items-center gap-1 text-slate-400">
+      <span className="inline-flex items-center gap-1 text-slate-500">
         <MinusCircle className="h-4 w-4" aria-label="No aplica" />
         {texto && 'No aplica'}
       </span>

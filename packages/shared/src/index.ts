@@ -6,3 +6,4 @@ export * from './rut';
 export * from './version';
 export * from './informes';
 export * from './video';
+export * from './expediente';

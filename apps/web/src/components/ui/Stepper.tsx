@@ -26,12 +26,12 @@ export function Stepper({ pasos, actual }: StepperProps) {
                 'relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-semibold',
                 completado && 'border-brand-600 bg-brand-600 text-white',
                 activo && 'border-brand-600 bg-white text-brand-700',
-                !completado && !activo && 'border-slate-300 bg-white text-slate-400',
+                !completado && !activo && 'border-slate-300 bg-white text-slate-500',
               )}
             >
               {completado ? <Check className="h-4 w-4" /> : i + 1}
             </span>
-            <span className={cn('mt-2 text-xs font-medium sm:text-sm', activo || completado ? 'text-slate-900' : 'text-slate-400')}>
+            <span className={cn('mt-2 text-xs font-medium sm:text-sm', activo || completado ? 'text-slate-900' : 'text-slate-500')}>
               {p.titulo}
             </span>
             {p.descripcion && <span className="hidden text-xs text-slate-500 sm:block">{p.descripcion}</span>}

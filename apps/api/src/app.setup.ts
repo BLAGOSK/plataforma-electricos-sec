@@ -20,5 +20,5 @@ export function configurarApp(app: NestExpressApplication, env: Env): void {
   const helmetApi = helmet();
   const helmetDocs = helmet({ contentSecurityPolicy: false });
   app.use((req: Request, res: Response, next: NextFunction) => (req.path.startsWith('/api/docs') ? helmetDocs : helmetApi)(req, res, next));
-  app.enableCors({ origin: env.WEB_URL, credentials: true });
+  app.enableCors({ origin: env.WEB_URL, credentials: true, exposedHeaders: ['Content-Disposition'] });
 }

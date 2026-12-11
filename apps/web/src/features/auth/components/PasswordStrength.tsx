@@ -20,7 +20,7 @@ export function PasswordStrength({ password }: { password: string }) {
       <ul className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
         {requisitos.map((r) => (
           <li key={r.texto} className={cn('flex items-center gap-1.5 text-xs', r.cumple ? 'text-emerald-700' : 'text-slate-500')}>
-            {r.cumple ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5 text-slate-400" />}
+            {r.cumple ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5 text-slate-500" />}
             {r.texto}
           </li>
         ))}

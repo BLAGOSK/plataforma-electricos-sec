@@ -72,7 +72,7 @@ export function AdminDashboardPage() {
                         {u.rut} · Licencia {u.licencia?.numero} (clase {u.licencia?.clase})
                       </p>
                     </div>
-                    <span className="shrink-0 text-xs text-slate-400">{tiempoRelativo(u.fechaRegistro)}</span>
+                    <span className="shrink-0 text-xs text-slate-500">{tiempoRelativo(u.fechaRegistro)}</span>
                     <ArrowRight className="h-4 w-4 shrink-0 text-slate-300" />
                   </Link>
                 </li>
@@ -102,7 +102,7 @@ export function AdminDashboardPage() {
                       <p className="truncate text-sm font-medium text-slate-900">{s.extensionNombre}</p>
                       <p className="truncate text-xs text-slate-500">{s.usuarioNombre}</p>
                     </div>
-                    <span className="shrink-0 text-xs text-slate-400">{formatFecha(s.fechaSolicitud)}</span>
+                    <span className="shrink-0 text-xs text-slate-500">{formatFecha(s.fechaSolicitud)}</span>
                   </Link>
                 </li>
               ))}
@@ -149,7 +149,7 @@ export function AdminDashboardPage() {
               <Link to={c.to} className="flex items-center gap-3 px-5 py-3 hover:bg-slate-50">
                 {c.tipo === 'video' ? <PlayCircle className="h-4 w-4 shrink-0 text-violet-600" /> : <FileText className="h-4 w-4 shrink-0 text-emerald-600" />}
                 <span className="min-w-0 flex-1 truncate text-sm text-slate-800">{c.titulo}</span>
-                <span className="shrink-0 text-xs text-slate-400">{formatFecha(c.fecha)}</span>
+                <span className="shrink-0 text-xs text-slate-500">{formatFecha(c.fecha)}</span>
               </Link>
             </li>
           ))}

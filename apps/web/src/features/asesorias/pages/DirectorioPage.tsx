@@ -42,7 +42,7 @@ export function DirectorioPage() {
       <Card className="mb-6 p-4">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_12rem_12rem_11rem_11rem]">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
             <input
               type="search"
               value={busqueda}
@@ -106,7 +106,7 @@ export function DirectorioPage() {
                     {a.totalResenas > 0 ? (
                       <StarRating value={a.calificacion} size="sm" mostrarValor totalResenas={a.totalResenas} />
                     ) : (
-                      <span className="text-xs text-slate-400">Sin reseñas aún</span>
+                      <span className="text-xs text-slate-500">Sin reseñas aún</span>
                     )}
                   </div>
                 </div>
@@ -122,13 +122,13 @@ export function DirectorioPage() {
 
               <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-slate-600">
                 <span className="inline-flex items-center gap-1.5">
-                  <Briefcase className="h-3.5 w-3.5 text-slate-400" /> {a.aniosExperiencia} años de experiencia
+                  <Briefcase className="h-3.5 w-3.5 text-slate-500" /> {a.aniosExperiencia} años de experiencia
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-slate-400" /> {a.comuna}
+                  <MapPin className="h-3.5 w-3.5 text-slate-500" /> {a.comuna}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  {a.modalidades.includes('presencial') ? <Building2 className="h-3.5 w-3.5 text-slate-400" /> : <Video className="h-3.5 w-3.5 text-slate-400" />}
+                  {a.modalidades.includes('presencial') ? <Building2 className="h-3.5 w-3.5 text-slate-500" /> : <Video className="h-3.5 w-3.5 text-slate-500" />}
                   {a.modalidades.map((m) => (m === 'videollamada' ? 'Videollamada' : 'Presencial')).join(' · ')}
                 </span>
                 <span className="font-medium text-slate-800">{formatCLP(a.tarifaHora)} / hora</span>
@@ -136,7 +136,7 @@ export function DirectorioPage() {
 
               <div className="mt-4 flex flex-1 flex-wrap items-end justify-between gap-3 border-t border-slate-100 pt-4">
                 <div className="space-y-1">
-                  <p className="text-[11px] uppercase tracking-wide text-slate-400">Experiencia en</p>
+                  <p className="text-[11px] uppercase tracking-wide text-slate-500">Experiencia en</p>
                   <TETags ids={a.tiposTE} porId={porId} />
                   {a.proximoBloque && <p className="text-xs text-emerald-700">Próximo bloque: {formatFechaHora(a.proximoBloque)}</p>}
                 </div>

@@ -23,7 +23,7 @@ function Dato({ label, valor }: { label: string; valor?: ReactNode }) {
   return (
     <>
       <dt className="text-slate-500">{label}</dt>
-      <dd className="text-slate-900">{valor || <span className="text-slate-400">—</span>}</dd>
+      <dd className="text-slate-900">{valor || <span className="text-slate-500">—</span>}</dd>
     </>
   );
 }

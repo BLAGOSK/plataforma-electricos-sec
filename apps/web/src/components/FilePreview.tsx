@@ -17,7 +17,7 @@ export function FilePreview({ archivo, className }: { archivo: ArchivoAdjunto; c
   if (!archivoDisponible(archivo)) {
     return (
       <div className={cn('flex h-64 flex-col items-center justify-center rounded-lg bg-slate-100 p-6 text-center', className)}>
-        <FileIcon className="mb-2 h-10 w-10 text-slate-400" />
+        <FileIcon className="mb-2 h-10 w-10 text-slate-500" />
         <p className="text-sm font-medium text-slate-600">Vista previa no disponible</p>
         <p className="mt-1 text-xs text-slate-500">
           Archivo simulado de una sesión anterior (en esta fase no hay almacenamiento real).
@@ -39,7 +39,7 @@ export function FilePreview({ archivo, className }: { archivo: ArchivoAdjunto; c
   const Icon = iconoArchivo(archivo.tipoMime, archivo.nombre);
   return (
     <div className={cn('flex h-48 flex-col items-center justify-center rounded-lg bg-slate-100', className)}>
-      <Icon className="mb-2 h-10 w-10 text-slate-400" />
+      <Icon className="mb-2 h-10 w-10 text-slate-500" />
       <p className="text-sm text-slate-600">Sin vista previa para este formato</p>
     </div>
   );
@@ -74,7 +74,7 @@ export function ArchivoItem({ archivo, miniatura, onQuitar, onDescargar, classNa
         <button
           type="button"
           onClick={() => descargarArchivo(archivo as ArchivoAdjunto)}
-          className="rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
           aria-label="Descargar"
         >
           <Download className="h-4 w-4" />
@@ -84,7 +84,7 @@ export function ArchivoItem({ archivo, miniatura, onQuitar, onDescargar, classNa
         <button
           type="button"
           onClick={onQuitar}
-          className="rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+          className="rounded p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
           aria-label="Quitar archivo"
         >
           <X className="h-4 w-4" />

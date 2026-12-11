@@ -3,7 +3,8 @@ import { cn } from '@/utils/cn';
 
 export function Table({ className, ...rest }: HTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="scrollbar-thin overflow-x-auto">
+    // Enfocable para desplazar la tabla con el teclado cuando no cabe en pantalla
+    <div tabIndex={0} className="scrollbar-thin overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500">
       <table className={cn('min-w-full divide-y divide-slate-200 text-sm', className)} {...rest} />
     </div>
   );
