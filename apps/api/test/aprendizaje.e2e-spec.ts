@@ -84,7 +84,7 @@ describe('Aprendizaje, extensiones y métricas (e2e)', () => {
       .field('titulo', 'Tutorial e2e')
       .field('categoria', 'TUTORIAL')
       .field('duracionSeg', '600')
-      .field('embedUrl', 'https://www.youtube-nocookie.com/embed/abcdefghijk')
+      .field('embedUrl', 'https://www.youtube.com/watch?v=abcdefghijk&t=30')
       .field('autor', 'Equipo')
       .field('fechaPublicacion', '2026-01-01')
       .field('tiposTE', JSON.stringify([tipoId]))
@@ -93,6 +93,7 @@ describe('Aprendizaje, extensiones y métricas (e2e)', () => {
       .expect(201);
     videoId = r.body.id;
     expect(r.body.materiales).toHaveLength(2);
+    expect(r.body.embedUrl).toBe('https://www.youtube-nocookie.com/embed/abcdefghijk?start=30');
     const quitar = r.body.materiales.find((m: { nombreOriginal: string }) => m.nombreOriginal === 'a.pdf').id;
     const ed = await http()
       .put(`/api/videos/${videoId}`)

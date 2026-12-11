@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Maximize, Pause, Play, Volume2 } from 'lucide-react';
+import { resolverVideo } from '@electricos/shared';
 import type { Video } from '@/types/aprendizaje';
 import { formatDuracion } from '../constantes';
+import { ReproductorExterno } from './ReproductorExterno';
 import { VideoThumb } from './VideoThumb';
 
 /**
- * Reproductor embebido. Si el video tiene embedUrl (YouTube/Vimeo) se usa un
- * iframe; si no, se muestra un reproductor simulado para la maqueta.
+ * Reproductor del video: si tiene enlace (YouTube, Vimeo, Google Drive, OneDrive, SharePoint, Loom,
+ * Dailymotion o archivo .mp4/.webm) se inserta el de esa plataforma; si no, uno simulado.
  */
 export function VideoPlayer({ video }: { video: Video }) {
   const [reproduciendo, setReproduciendo] = useState(false);
@@ -32,19 +34,8 @@ export function VideoPlayer({ video }: { video: Video }) {
     return () => clearInterval(t);
   }, [reproduciendo, video.duracionSeg]);
 
-  if (video.embedUrl) {
-    return (
-      <div className="aspect-video overflow-hidden rounded-xl bg-black">
-        <iframe
-          src={video.embedUrl}
-          title={video.titulo}
-          className="h-full w-full"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-        />
-      </div>
-    );
-  }
+  const externo = resolverVideo(video.embedUrl);
+  if (externo) return <ReproductorExterno externo={externo} titulo={video.titulo} />;
 
   const pct = (posicion / video.duracionSeg) * 100;
 

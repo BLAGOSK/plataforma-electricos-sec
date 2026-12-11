@@ -1,3 +1,4 @@
+import { PLATAFORMAS_VIDEO, resolverVideo } from '@electricos/shared';
 import { z } from 'zod';
 
 const CATEGORIAS_NORMATIVA = ['PLIEGO_RIC', 'REGLAMENTO', 'NORMA', 'INSTRUCTIVO', 'GUIA'] as const;
@@ -40,15 +41,26 @@ export const videoSchema = z.object({
   descripcion: z.string().trim().max(3000).default(''),
   categoria: z.enum(CATEGORIAS_VIDEO),
   duracionSeg: z.coerce.number().int().min(0).max(24 * 3600),
-  /** URL de inserción de YouTube/Vimeo (opcional) */
+  /**
+   * Enlace del video en una plataforma externa (YouTube, Vimeo, Google Drive, OneDrive, SharePoint,
+   * Loom, Dailymotion o archivo .mp4/.webm) o su código <iframe>. Se guarda normalizado para insertar.
+   */
   embedUrl: z.preprocess(
     (v) => (v === '' || v === 'null' ? null : v),
     z
       .string()
-      .url('Enlace de video inválido')
-      .refine((u) => /^https:\/\/(www\.youtube-nocookie\.com|www\.youtube\.com|player\.vimeo\.com)\//.test(u), 'Solo se admiten videos de YouTube o Vimeo')
+      .max(4000)
       .nullable()
-      .optional(),
+      .optional()
+      .transform((v, ctx) => {
+        if (!v) return null;
+        const r = resolverVideo(v);
+        if (!r) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: `Enlace de video no reconocido. Usa ${PLATAFORMAS_VIDEO}.` });
+          return z.NEVER;
+        }
+        return r.embedUrl;
+      }),
   ),
   autor: z.string().trim().max(150).default(''),
   fechaPublicacion: z.coerce.date({ invalid_type_error: 'Fecha inválida' }),

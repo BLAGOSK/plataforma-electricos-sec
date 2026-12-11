@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FileUp, Library, Pencil, PlayCircle, Plus, Trash2 } from 'lucide-react';
+import { resolverVideo } from '@electricos/shared';
 import { useAsync } from '@/hooks/useAsync';
 import { useTiposTE } from '@/hooks/useTiposTE';
 import { aprendizajeService } from '@/services/aprendizajeService';
@@ -138,7 +139,7 @@ export function ContenidosPage() {
                     </Link>
                     <p className="text-xs text-slate-500">
                       {v.autor}
-                      {v.embedUrl ? ' · enlace externo' : ' · reproductor simulado'}
+                      {v.embedUrl ? ` · ${resolverVideo(v.embedUrl)?.nombre ?? 'enlace externo'}` : ' · reproductor simulado'}
                     </p>
                   </Td>
                   <Td className="whitespace-nowrap">{etiquetaCategoriaVideo[v.categoria]}</Td>
