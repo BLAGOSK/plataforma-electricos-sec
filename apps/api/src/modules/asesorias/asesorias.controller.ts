@@ -7,6 +7,7 @@ import { JwtGuard, Roles } from '../auth/jwt.guard';
 import { UsuarioActual, type UsuarioToken } from '../auth/usuario-actual.decorator';
 import {
   asesorSchema,
+  miPerfilAsesorSchema,
   filtrosAsesoresSchema,
   resenaSchema,
   respuestaSolicitudSchema,
@@ -14,6 +15,7 @@ import {
   solicitudSchema,
   type AsesorDto,
   type FiltrosAsesoresDto,
+  type MiPerfilAsesorDto,
   type ResenaDto,
   type RespuestaSolicitudDto,
   type ReunionDto,
@@ -63,6 +65,12 @@ export class AsesoriasController {
   @ApiOperation({ summary: 'Perfil de asesor vinculado a mi cuenta (o null)' })
   perfil(@UsuarioActual() u: UsuarioToken) {
     return this.asesorias.miPerfil(u);
+  }
+
+  @Put('asesorias/perfil')
+  @ApiOperation({ summary: 'El asesor edita su perfil, horario y días bloqueados' })
+  actualizarPerfil(@UsuarioActual() u: UsuarioToken, @Body(new ZodPipe(miPerfilAsesorSchema)) d: MiPerfilAsesorDto) {
+    return this.asesorias.actualizarMiPerfil(u, d);
   }
 
   @Post('asesorias/solicitudes')

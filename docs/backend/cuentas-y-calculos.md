@@ -165,6 +165,13 @@ usan la API y PostgreSQL; los archivos se guardan en el almacenamiento S3 (MinIO
 Con `VITE_USE_MOCKS=false`, el **directorio de asesores**, la **agenda**, las **solicitudes**, las
 **reuniones**, las **reseñas**, el **chat** y las **notificaciones** usan la API.
 
+- **Perfil propio del asesor:** `GET/PUT /api/asesorias/perfil`. La cuenta vinculada edita título,
+  biografía, especialidades, tipos TE, experiencia, región/comuna, modalidades, tarifa, horario semanal
+  y **días bloqueados** (`Asesor.bloqueos`: rangos `desde`/`hasta` en fecha local, con motivo opcional).
+  Nombre, correo y estado siguen en manos del administrador. Los días bloqueados no aparecen en la
+  agenda ni se pueden reservar; las reuniones ya agendadas no se cancelan solas y la respuesta informa
+  cuántas caen en esos días (`reunionesEnBloqueos`). Los bloqueos ya terminados se descartan al guardar.
+  En la web: pestaña **Mi perfil de asesor** en Asesorías (solo para cuentas vinculadas).
 - **Asesor con cuenta:** el perfil del directorio se vincula a la cuenta que tenga el mismo correo
   (al crearlo o editarlo en Administración → Asesores). Esa cuenta ve en **Mensajes** las
   conversaciones donde participa como asesor (etiqueta «Asesor»), acepta o rechaza solicitudes, ve en
@@ -248,8 +255,7 @@ los **videos con material descargable**, las **solicitudes de extensiones**, la 
 ## Pendiente
 
 - Ingreso con Google/Microsoft (OAuth).
-- Que el asesor edite su propio perfil y horario (hoy lo hace el administrador); chat en tiempo
-  real con WebSockets (hoy por consulta periódica).
+- Chat en tiempo real con WebSockets (hoy por consulta periódica).
 
 ## Pruebas
 

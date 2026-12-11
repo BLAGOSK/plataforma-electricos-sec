@@ -124,6 +124,7 @@ export function asesorDesdeApi(a: AsesorApi): Asesor {
     calificacion: a.calificacion,
     totalResenas: a.totalResenas,
     horario: a.horario,
+    bloqueos: a.bloqueos ?? [],
     activo: a.activo,
     cuentaVinculada: a.cuentaVinculada,
   };
