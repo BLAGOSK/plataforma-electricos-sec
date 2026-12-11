@@ -10,6 +10,7 @@ import { StorageService } from '../../storage/storage.service';
 import { JwtGuard, Roles } from '../auth/jwt.guard';
 import { UsuarioActual, type UsuarioToken } from '../auth/usuario-actual.decorator';
 import { CON_CERTIFICADO, usuarioDto } from '../auth/usuario.dto';
+import { AvisosService } from '../notificaciones/avisos.service';
 
 const ESTADOS = ['PENDIENTE', 'APROBADO', 'RECHAZADO', 'SUSPENDIDO'] as const;
 
@@ -33,6 +34,7 @@ export class AdminUsuariosController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
+    private readonly avisos: AvisosService,
   ) {}
 
   @Get()
@@ -105,6 +107,20 @@ export class AdminUsuariosController {
         ? [this.prisma.refreshToken.updateMany({ where: { usuarioId: id, revokedAt: null }, data: { revokedAt: new Date() } })]
         : []),
     ]);
+    if (d.estado !== u.estado) this.avisos.avisar(avisoEstado(id, d.estado, d.motivo), 'cuenta');
     return usuarioDto(actualizado as typeof actualizado);
+  }
+}
+
+function avisoEstado(usuarioId: string, estado: string, motivo?: string) {
+  switch (estado) {
+    case 'APROBADO':
+      return { usuarioId, titulo: '¡Tu cuenta fue aprobada!', mensaje: 'Validamos tu certificado SEC. Ya puedes usar todas las funcionalidades de la plataforma.', enlace: '/' };
+    case 'RECHAZADO':
+      return { usuarioId, titulo: 'Tu solicitud de cuenta fue rechazada', mensaje: `Motivo: ${motivo ?? 'sin detalle'}. Puedes volver a registrarte con los antecedentes corregidos.`, enlace: '/pendiente-validacion' };
+    case 'SUSPENDIDO':
+      return { usuarioId, titulo: 'Tu cuenta fue suspendida', mensaje: `Motivo: ${motivo ?? 'sin detalle'}. Si crees que es un error, contacta al administrador.`, enlace: '/pendiente-validacion' };
+    default:
+      return { usuarioId, titulo: 'Tu cuenta está pendiente de validación', mensaje: 'Un administrador revisará tus antecedentes.', enlace: '/pendiente-validacion' };
   }
 }

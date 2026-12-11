@@ -2,9 +2,12 @@ import { BadRequestException, ConflictException, ForbiddenException, Inject, Inj
 import { Prisma, type Asesor, type Modalidad } from '@prisma/client';
 import { ENV } from '../../config/config.module';
 import type { Env } from '../../config/env';
+import { generarIcs } from '../../mail/ics';
+import { correoAviso } from '../../mail/plantillas';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { ArchivoSubido } from '../auth/auth.service';
 import type { UsuarioToken } from '../auth/usuario-actual.decorator';
+import { AvisosService, type ExtraCorreo } from '../notificaciones/avisos.service';
 import { NotificacionesService } from '../notificaciones/notificaciones.service';
 import { ProyectosService } from '../proyectos/proyectos.service';
 import { calcularAgenda, DURACION_SLOT_MIN, resumenDisponibilidad, type BloqueHorario } from './agenda';
@@ -12,8 +15,8 @@ import type { AsesorDto, FiltrosAsesoresDto, ResenaDto, ReunionDto, SolicitudDto
 import { ChatService } from './chat.service';
 
 const INCLUIR_REUNION = {
-  asesor: { select: { nombre: true, usuarioId: true } },
-  usuario: { select: { nombreCompleto: true } },
+  asesor: { select: { nombre: true, usuarioId: true, email: true } },
+  usuario: { select: { nombreCompleto: true, email: true } },
   proyecto: { select: { nombre: true } },
   resena: { select: { id: true } },
 } satisfies Prisma.ReunionInclude;
@@ -44,6 +47,7 @@ export class AsesoriasService {
     private readonly chat: ChatService,
     private readonly proyectos: ProyectosService,
     private readonly notificaciones: NotificacionesService,
+    private readonly avisos: AvisosService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -142,6 +146,19 @@ export class AsesoriasService {
         }
         return s;
       });
+      if (asesor.usuarioId) {
+        const solicitante = await this.prisma.user.findUniqueOrThrow({ where: { id: u.id }, select: { nombreCompleto: true } });
+        this.avisos.avisar(
+          {
+            usuarioId: asesor.usuarioId,
+            titulo: 'Nueva solicitud de asesoría',
+            mensaje: `${solicitante.nombreCompleto} te envió una solicitud de asesoría. Revísala y respóndela desde el chat.`,
+            enlace: `/asesorias/chat/${conv.id}`,
+          },
+          'asesorias',
+          { detalle: [['Asunto', d.asunto], ['Modalidad preferida', modalidadTexto(d.modalidadPreferida)], ['Adjuntos', String(guardados.length)]] },
+        );
+      }
       return this.solicitudDto(solicitud);
     } catch (e) {
       await this.chat.borrarArchivos(guardados);
@@ -160,6 +177,13 @@ export class AsesoriasService {
       (aceptar
         ? 'Hola, gracias por tu solicitud. Acepto la asesoría. Puedes agendar una reunión en los horarios disponibles de mi calendario.'
         : 'Hola, gracias por escribirme. Por ahora no puedo tomar esta asesoría; te sugiero consultar con otro asesor del directorio.');
+    const aviso = {
+      usuarioId: s.usuarioId,
+      tipo: aceptar ? ('EXITO' as const) : ('INFO' as const),
+      titulo: aceptar ? 'Solicitud de asesoría aceptada' : 'Solicitud de asesoría no aceptada',
+      mensaje: `${s.asesor.nombre} ${aceptar ? 'aceptó' : 'no pudo aceptar'} tu solicitud «${s.asunto}».`,
+      enlace: `/asesorias/chat/${s.conversacionId}`,
+    };
     const actualizada = await this.prisma.$transaction(async (tx) => {
       const r = await tx.solicitudAsesoria.update({
         where: { id },
@@ -167,18 +191,14 @@ export class AsesoriasService {
         include: { mensaje: { include: { adjuntos: true } } },
       });
       await this.chat.crearMensaje(tx, { conversacionId: s.conversacionId, autorId: u.id, deAsesor: true, texto });
-      await this.notificaciones.crear(
-        {
-          usuarioId: s.usuarioId,
-          tipo: aceptar ? 'EXITO' : 'INFO',
-          titulo: aceptar ? 'Solicitud de asesoría aceptada' : 'Solicitud de asesoría no aceptada',
-          mensaje: `${s.asesor.nombre} ${aceptar ? 'aceptó' : 'no pudo aceptar'} tu solicitud «${s.asunto}».`,
-          enlace: `/asesorias/chat/${s.conversacionId}`,
-        },
-        tx,
-      );
+      await this.notificaciones.crear(aviso, tx);
       return r;
     });
+    this.avisos.avisar(
+      { ...aviso, mensaje: `${aviso.mensaje}${aceptar ? ' Ya puedes agendar una reunión en su calendario.' : ''}` },
+      'asesorias',
+      { detalle: [['Respuesta', texto]] },
+    );
     return this.solicitudDto(actualizada);
   }
 
@@ -233,6 +253,7 @@ export class AsesoriasService {
         }
         return r;
       });
+      this.avisarReunion(reunion, 'agendada');
       return this.reunionDto(u, reunion);
     } catch (e) {
       // Índice único parcial: otra persona reservó el mismo bloque en paralelo
@@ -261,6 +282,7 @@ export class AsesoriasService {
         );
       }
     });
+    this.avisarReunion({ ...r, estado: 'CANCELADA' }, 'cancelada', porAsesor ? 'asesor' : 'usuario');
   }
 
   /** Al cerrar la videollamada. Las reuniones también se cierran solas al terminar su horario. */
@@ -283,7 +305,9 @@ export class AsesoriasService {
         data: { asesorId: r.asesorId, usuarioId: u.id, autorNombre: nombreCorto(usuario.nombreCompleto), reunionId, calificacion: d.calificacion, comentario: d.comentario, aspectos: d.aspectos },
       });
       if (r.asesor.usuarioId) {
-        await this.notificaciones.crear({ usuarioId: r.asesor.usuarioId, tipo: 'INFO', titulo: 'Nueva reseña', mensaje: `Recibiste ${d.calificacion} ★ por «${r.tema}».`, enlace: `/asesorias/asesores/${r.asesorId}` });
+        const aviso = { usuarioId: r.asesor.usuarioId, titulo: 'Nueva reseña', mensaje: `Recibiste ${d.calificacion} ★ por «${r.tema}».`, enlace: `/asesorias/asesores/${r.asesorId}` };
+        await this.notificaciones.crear({ ...aviso, tipo: 'INFO' });
+        this.avisos.avisar(aviso, 'asesorias');
       }
       return { id: resena.id, calificacion: resena.calificacion, createdAt: resena.createdAt.toISOString() };
     } catch (e) {
@@ -408,6 +432,85 @@ export class AsesoriasService {
     };
   }
 
+  // ───────── Avisos por correo ─────────
+
+  /**
+   * Reuniones agendadas que empiezan dentro de las próximas 24 h y aún no tienen recordatorio.
+   * Se marca antes de enviar (condicional) para que dos instancias no envíen dos veces.
+   * No se recuerdan las reservadas con menos de 2 h de anticipación (ya recibieron la confirmación).
+   */
+  async enviarRecordatorios(ahora = new Date()): Promise<number> {
+    const candidatas = await this.prisma.reunion.findMany({
+      where: { estado: 'AGENDADA', recordatorioAt: null, fechaInicio: { gt: ahora, lte: new Date(ahora.getTime() + 24 * 3_600_000) } },
+      include: INCLUIR_REUNION,
+      take: 200,
+    });
+    let enviadas = 0;
+    for (const r of candidatas) {
+      const { count } = await this.prisma.reunion.updateMany({ where: { id: r.id, recordatorioAt: null }, data: { recordatorioAt: ahora } });
+      if (count === 0) continue;
+      if (r.fechaInicio.getTime() - r.createdAt.getTime() < 2 * 3_600_000) continue;
+      const mensaje = `Tu reunión «${r.tema}» es ${this.avisos.fechaHora(r.fechaInicio)}.`;
+      for (const usuarioId of [r.usuarioId, r.asesor.usuarioId]) {
+        if (usuarioId) await this.notificaciones.crear({ usuarioId, tipo: 'INFO', titulo: 'Recordatorio de reunión', mensaje, enlace: '/asesorias/reuniones' });
+      }
+      this.avisarReunion(r, 'recordatorio');
+      enviadas++;
+    }
+    return enviadas;
+  }
+
+  /** Correo con el evento de calendario (.ics) a ambas partes de la reunión. */
+  private avisarReunion(r: ReunionCompleta, tipo: 'agendada' | 'cancelada' | 'recordatorio', canceladaPor?: 'usuario' | 'asesor') {
+    const enlaceVideo = this.enlaceVideo(r);
+    const lugar = r.modalidad === 'VIDEOLLAMADA' ? (enlaceVideo ?? 'Videollamada (enlace en la plataforma)') : (r.direccion ?? 'Presencial');
+    const detalle: [string, string][] = [
+      ['Tema', r.tema],
+      ['Fecha', this.avisos.fechaHora(r.fechaInicio)],
+      ['Duración', `${r.duracionMin} min`],
+      ['Modalidad', r.modalidad === 'VIDEOLLAMADA' ? 'Videollamada' : 'Presencial'],
+      [r.modalidad === 'VIDEOLLAMADA' ? 'Enlace' : 'Dirección', lugar],
+      ...(r.proyecto ? ([['Proyecto', r.proyecto.nombre]] as [string, string][]) : []),
+    ];
+    const ics = generarIcs({
+      uid: `reunion-${r.id}@electricos-sec`,
+      inicio: r.fechaInicio,
+      duracionMin: r.duracionMin,
+      titulo: `Asesoría: ${r.tema}`,
+      descripcion: `Asesoría entre ${r.usuario.nombreCompleto} y ${r.asesor.nombre}.${enlaceVideo ? `\nVideollamada: ${enlaceVideo}` : ''}`,
+      ubicacion: lugar,
+      url: this.avisos.url('/asesorias/reuniones'),
+      secuencia: tipo === 'cancelada' ? 1 : 0,
+      cancelado: tipo === 'cancelada',
+    });
+    const extra: ExtraCorreo = {
+      detalle,
+      adjuntos: [{ nombre: tipo === 'cancelada' ? 'cancelacion.ics' : 'reunion.ics', contenido: ics, tipo: `text/calendar; charset=utf-8; method=${tipo === 'cancelada' ? 'CANCEL' : 'PUBLISH'}` }],
+    };
+    const titulos = { agendada: 'Reunión agendada', cancelada: 'Reunión cancelada', recordatorio: 'Recordatorio: tu reunión es mañana' };
+    const titulo = tipo === 'recordatorio' && r.fechaInicio.getTime() - Date.now() < 12 * 3_600_000 ? 'Recordatorio: tu reunión es pronto' : titulos[tipo];
+    const mensajePara = (otro: string) =>
+      tipo === 'agendada'
+        ? `Quedó agendada tu reunión con ${otro}. Agrégala a tu calendario con el archivo adjunto.`
+        : tipo === 'cancelada'
+          ? `${canceladaPor === 'asesor' ? r.asesor.nombre : r.usuario.nombreCompleto} canceló la reunión. El archivo adjunto la quita de tu calendario.`
+          : `Te recordamos tu reunión con ${otro}.`;
+
+    // Al cancelar se avisa solo a la otra parte
+    if (canceladaPor !== 'usuario') {
+      this.avisos.avisar({ usuarioId: r.usuarioId, titulo, mensaje: mensajePara(r.asesor.nombre), enlace: '/asesorias/reuniones' }, 'asesorias', extra);
+    }
+    if (canceladaPor !== 'asesor') {
+      const aviso = { titulo, mensaje: mensajePara(r.usuario.nombreCompleto), enlace: '/asesorias/reuniones' };
+      if (r.asesor.usuarioId) this.avisos.avisar({ ...aviso, usuarioId: r.asesor.usuarioId }, 'asesorias', extra);
+      else this.avisos.enviarA(r.asesor.email, { ...correoAviso(r.asesor.nombre, aviso.titulo, aviso.mensaje, null, detalle), adjuntos: extra.adjuntos });
+    }
+  }
+
+  private enlaceVideo(r: { id: string; modalidad: Modalidad }) {
+    return r.modalidad === 'VIDEOLLAMADA' && this.env.VIDEO_URL_BASE ? `${this.env.VIDEO_URL_BASE.replace(/\/+$/, '')}/ElectricosSEC-${r.id}` : null;
+  }
+
   private reunionDto(u: UsuarioToken, r: ReunionCompleta) {
     const comoAsesor = r.usuarioId !== u.id;
     return {
@@ -425,7 +528,7 @@ export class AsesoriasService {
       estado: r.estado,
       calificada: !!r.resena,
       canceladaPorAsesor: r.canceladaPorAsesor,
-      enlaceVideo: r.modalidad === 'VIDEOLLAMADA' && this.env.VIDEO_URL_BASE ? `${this.env.VIDEO_URL_BASE.replace(/\/+$/, '')}/ElectricosSEC-${r.id}` : null,
+      enlaceVideo: this.enlaceVideo(r),
       comoAsesor,
       asesorNombre: r.asesor.nombre,
       usuarioNombre: r.usuario.nombreCompleto,

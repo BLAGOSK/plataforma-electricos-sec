@@ -7,6 +7,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { StorageService, type ArchivoGuardado } from '../../storage/storage.service';
 import type { ArchivoSubido } from '../auth/auth.service';
 import type { UsuarioToken } from '../auth/usuario-actual.decorator';
+import { AvisosService } from '../notificaciones/avisos.service';
 import { NotificacionesService } from '../notificaciones/notificaciones.service';
 import { ProyectosService } from '../proyectos/proyectos.service';
 import type { IniciarConversacionDto } from './asesorias.schemas';
@@ -48,6 +49,7 @@ export class ChatService {
     private readonly storage: StorageService,
     private readonly proyectos: ProyectosService,
     private readonly notificaciones: NotificacionesService,
+    private readonly avisos: AvisosService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -82,13 +84,15 @@ export class ChatService {
       const destinatario = deAsesor ? conv.usuarioId : conv.asesor.usuarioId;
       const pendientes = deAsesor ? conv.noLeidosUsuario : conv.noLeidosAsesor;
       if (destinatario && pendientes === 0) {
-        await this.notificaciones.crear({
+        const aviso = {
           usuarioId: destinatario,
-          tipo: 'INFO',
           titulo: 'Nuevo mensaje',
           mensaje: `${deAsesor ? conv.asesor.nombre : conv.usuario.nombreCompleto} te escribió: «${conv.asunto}».`,
           enlace: `/asesorias/chat/${id}`,
-        });
+        };
+        await this.notificaciones.crear({ ...aviso, tipo: 'INFO' });
+        const vista = texto.length > 300 ? `${texto.slice(0, 300)}…` : texto;
+        this.avisos.avisar(aviso, 'asesorias', { detalle: [['Mensaje', vista || `${archivos.length} archivo(s) adjunto(s)`]] });
       }
       return this.mensajeDto(mensaje);
     } catch (e) {

@@ -7,6 +7,7 @@ import * as argon2 from 'argon2';
 import { ENV } from '../../config/config.module';
 import type { Env } from '../../config/env';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AvisosService } from '../notificaciones/avisos.service';
 import { StorageService } from '../../storage/storage.service';
 import type { LoginDto, RegistroDto } from './auth.schemas';
 import { CON_CERTIFICADO, usuarioDto, type UsuarioDto } from './usuario.dto';
@@ -51,6 +52,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly storage: StorageService,
+    private readonly avisos: AvisosService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -101,6 +103,14 @@ export class AuthService {
     } catch (e) {
       await this.storage.eliminar(archivo.objectKey).catch(() => undefined);
       throw e;
+    }
+    const admins = await this.prisma.user.findMany({ where: { rol: 'ADMIN', estado: 'APROBADO' }, select: { id: true } });
+    for (const a of admins) {
+      this.avisos.avisar(
+        { usuarioId: a.id, titulo: 'Nuevo registro por validar', mensaje: `${usuario.nombreCompleto} se registró y espera la validación de su certificado SEC.`, enlace: `/admin/usuarios/${usuario.id}` },
+        'cuenta',
+        { detalle: [['RUT', usuario.rut], ['Licencia', `${usuario.licenciaSecNumero ?? ''} · Clase ${usuario.licenciaSecClase ?? ''}`]] },
+      );
     }
     return this.emitirSesion(usuario, origen);
   }

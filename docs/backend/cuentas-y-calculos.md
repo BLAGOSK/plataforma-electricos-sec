@@ -50,6 +50,31 @@ defecto (`true`) la maqueta sigue funcionando con datos simulados en el navegado
 - Cambiar la contraseña desde **Configuración** también envía el aviso por correo.
 - Con datos simulados no se envían correos: las pantallas muestran el enlace de demostración.
 
+### Correos automáticos
+
+`AvisosService` (módulo de notificaciones) envía por correo, en segundo plano y después de guardar,
+las notificaciones importantes con un botón al enlace de la plataforma:
+
+| Aviso | Destinatario | Categoría (preferencia) |
+|---|---|---|
+| Cuenta aprobada, rechazada o suspendida | Usuario | cuenta (siempre) |
+| Nuevo registro por validar | Administradores | cuenta (siempre) |
+| Invitación a una empresa | Invitado; si no tiene cuenta, enlace a `/registro?email=…` | cuenta (siempre) |
+| Solicitud de asesoría nueva · aceptada o no | Asesor · usuario | `emailAsesorias` |
+| Primer mensaje sin leer de una conversación | La otra parte | `emailAsesorias` |
+| Reunión agendada / cancelada, con `.ics` | Ambas partes (al cancelar, solo la otra) | `emailAsesorias` |
+| Recordatorio 24 h antes, con `.ics` | Ambas partes | `emailAsesorias` |
+| Nueva reseña | Asesor | `emailAsesorias` |
+| Solicitud de extensión nueva · resuelta | Administradores · usuario | `emailExtensiones` |
+
+- Un asesor sin cuenta vinculada recibe las reuniones en el correo de su perfil.
+- Las cuentas suspendidas no reciben avisos.
+- **Recordatorios:** `RecordatoriosService` revisa cada 5 min las reuniones agendadas de las próximas
+  24 h (`Reunion.recordatorioAt` evita duplicados, también con varias instancias). No se recuerdan las
+  reservadas con menos de 2 h de anticipación. Además crea la notificación «Recordatorio de reunión».
+- El `.ics` (`src/mail/ics.ts`, RFC 5545) usa un UID estable por reunión; la cancelación lo envía con
+  `METHOD:CANCEL`. Las fechas de los correos se muestran en `ZONA_HORARIA`.
+
 ## Cálculos guardados (`MemoriaCalculo`)
 
 | Endpoint | Descripción |
@@ -205,9 +230,8 @@ los **videos con material descargable**, las **solicitudes de extensiones**, la 
 ## Pendiente
 
 - Ingreso con Google/Microsoft (OAuth).
-- Enviar por correo la invitación a una empresa (hoy se ve dentro de la plataforma).
-- Que el asesor edite su propio perfil y horario (hoy lo hace el administrador); recordatorios por
-  correo y `.ics`; chat en tiempo real con WebSockets (hoy por consulta periódica).
+- Que el asesor edite su propio perfil y horario (hoy lo hace el administrador); chat en tiempo
+  real con WebSockets (hoy por consulta periódica).
 
 ## Pruebas
 

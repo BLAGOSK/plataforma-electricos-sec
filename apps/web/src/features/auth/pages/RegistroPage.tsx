@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { BadgeCheck, IdCard, Mail, User, UserPlus } from 'lucide-react';
 import { Alert, Button, Checkbox, Input, Select } from '@/components/ui';
 import { FileDropzone } from '@/components/FileDropzone';
@@ -59,7 +59,9 @@ function validar(f: Formulario, certificado: File | null): Errores {
 export function RegistroPage() {
   const { registrar } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState<Formulario>(vacio);
+  const [params] = useSearchParams();
+  // Las invitaciones a empresas enlazan aquí con el correo invitado
+  const [form, setForm] = useState<Formulario>(() => ({ ...vacio, email: params.get('email') ?? '' }));
   const [certificado, setCertificado] = useState<File | null>(null);
   const [tocados, setTocados] = useState<Partial<Record<keyof Errores, boolean>>>({});
   const [intentoEnvio, setIntentoEnvio] = useState(false);

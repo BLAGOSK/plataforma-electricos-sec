@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import type { SolicitudExtension } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { UsuarioToken } from '../auth/usuario-actual.decorator';
+import { AvisosService } from '../notificaciones/avisos.service';
 import { NotificacionesService } from '../notificaciones/notificaciones.service';
 
 type Estado = 'NO_SOLICITADA' | 'PENDIENTE' | 'ACTIVA' | 'RECHAZADA';
@@ -15,6 +16,7 @@ export class ExtensionesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificaciones: NotificacionesService,
+    private readonly avisos: AvisosService,
   ) {}
 
   async listar(u: UsuarioToken) {
@@ -46,15 +48,14 @@ export class ExtensionesService {
     const s = await this.prisma.solicitudExtension.create({ data: { usuarioId: u.id, extensionId, comentario: comentario || null } });
     const admins = await this.prisma.user.findMany({ where: { rol: 'ADMIN', estado: 'APROBADO' }, select: { id: true } });
     const usuario = await this.prisma.user.findUniqueOrThrow({ where: { id: u.id }, select: { nombreCompleto: true } });
-    await this.prisma.notificacion.createMany({
-      data: admins.map((a) => ({
-        usuarioId: a.id,
-        tipo: 'INFO' as const,
-        titulo: 'Nueva solicitud de extensión',
-        mensaje: `${usuario.nombreCompleto} solicitó «${ext.nombre}».`,
-        enlace: '/admin/extensiones',
-      })),
-    });
+    const avisos = admins.map((a) => ({
+      usuarioId: a.id,
+      titulo: 'Nueva solicitud de extensión',
+      mensaje: `${usuario.nombreCompleto} solicitó «${ext.nombre}».`,
+      enlace: '/admin/solicitudes-extensiones',
+    }));
+    await this.prisma.notificacion.createMany({ data: avisos.map((a) => ({ ...a, tipo: 'INFO' as const })) });
+    for (const a of avisos) this.avisos.avisar(a, 'extensiones', comentario ? { detalle: [['Comentario', comentario]] } : {});
     return this.solicitudDto(s);
   }
 
@@ -71,23 +72,22 @@ export class ExtensionesService {
     const s = await this.prisma.solicitudExtension.findUnique({ where: { id }, include: { extension: { select: { nombre: true } } } });
     if (!s) throw new NotFoundException('Solicitud no encontrada');
     if (!aprobar && !motivo) throw new BadRequestException('Debes indicar el motivo del rechazo');
+    const aviso = {
+      usuarioId: s.usuarioId,
+      tipo: aprobar ? ('EXITO' as const) : ('ALERTA' as const),
+      titulo: aprobar ? 'Extensión activada' : 'Solicitud de extensión rechazada',
+      mensaje: aprobar ? `La extensión «${s.extension.nombre}» ya está disponible en tu menú.` : `Tu solicitud de «${s.extension.nombre}» fue rechazada: ${motivo}`,
+      enlace: '/extensiones',
+    };
     const r = await this.prisma.$transaction(async (tx) => {
       const act = await tx.solicitudExtension.update({
         where: { id },
         data: { estado: aprobar ? 'APROBADA' : 'RECHAZADA', motivo: aprobar ? null : motivo, resueltoPorId: admin.id, resueltoAt: new Date() },
       });
-      await this.notificaciones.crear(
-        {
-          usuarioId: s.usuarioId,
-          tipo: aprobar ? 'EXITO' : 'ALERTA',
-          titulo: aprobar ? 'Extensión activada' : 'Solicitud de extensión rechazada',
-          mensaje: aprobar ? `La extensión «${s.extension.nombre}» ya está disponible en tu menú.` : `Tu solicitud de «${s.extension.nombre}» fue rechazada: ${motivo}`,
-          enlace: '/extensiones',
-        },
-        tx,
-      );
+      await this.notificaciones.crear(aviso, tx);
       return act;
     });
+    this.avisos.avisar(aviso, 'extensiones');
     return this.solicitudDto(r);
   }
 
