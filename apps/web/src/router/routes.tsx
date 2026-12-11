@@ -28,6 +28,7 @@ import { AsesorPerfilPage } from '@/features/asesorias/pages/AsesorPerfilPage';
 import { CalificarAsesoriaPage } from '@/features/asesorias/pages/CalificarAsesoriaPage';
 import { ChatPage } from '@/features/asesorias/pages/ChatPage';
 import { DirectorioPage } from '@/features/asesorias/pages/DirectorioPage';
+import { MiPerfilAsesorPage } from '@/features/asesorias/pages/MiPerfilAsesorPage';
 import { MisReunionesPage } from '@/features/asesorias/pages/MisReunionesPage';
 import { SolicitarAsesoriaPage } from '@/features/asesorias/pages/SolicitarAsesoriaPage';
 import { VideollamadaPage } from '@/features/asesorias/pages/VideollamadaPage';
@@ -122,6 +123,7 @@ const rutasAsesorias: RouteObject = {
   children: [
     { index: true, element: <DirectorioPage /> },
     { path: 'asesores', element: <Navigate to="/asesorias" replace /> },
+    { path: 'mi-perfil', handle: h('Mi perfil de asesor'), element: <MiPerfilAsesorPage /> },
     {
       path: 'asesores/:id',
       handle: h((p) => <AsyncCrumb key={p.id} cargar={() => asesoriasService.obtenerAsesor(p.id!).then((a) => a.nombre)} />),

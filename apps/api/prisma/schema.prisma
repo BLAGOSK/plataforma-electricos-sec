@@ -625,6 +625,8 @@ model Asesor {
   tarifaHora       Int
   /// BloqueHorario[]: { diaSemana 0-6, inicio "HH:mm", fin "HH:mm" } en la zona horaria de la plataforma
   horario          Json
+  /// BloqueoAgenda[]: { desde "YYYY-MM-DD", hasta "YYYY-MM-DD", motivo? } días sin atención (vacaciones, terreno)
+  bloqueos         Json                @default("[]")
   activo           Boolean             @default(true)
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
