@@ -3,11 +3,14 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ConfigModule } from './config/config.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { AprendizajeModule } from './modules/aprendizaje/aprendizaje.module';
 import { AsesoriasModule } from './modules/asesorias/asesorias.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CatalogoModule } from './modules/catalogo/catalogo.module';
 import { HealthModule } from './modules/health/health.module';
+import { ExtensionesModule } from './modules/extensiones/extensiones.module';
 import { MemoriasModule } from './modules/memorias/memorias.module';
+import { MetricasModule } from './modules/metricas/metricas.module';
 import { NotificacionesModule } from './modules/notificaciones/notificaciones.module';
 import { ProyectosModule } from './modules/proyectos/proyectos.module';
 import { OrganizacionesModule } from './modules/organizaciones/organizaciones.module';
@@ -32,6 +35,9 @@ import { StorageModule } from './storage/storage.module';
     ProyectosModule,
     MemoriasModule,
     AsesoriasModule,
+    AprendizajeModule,
+    ExtensionesModule,
+    MetricasModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

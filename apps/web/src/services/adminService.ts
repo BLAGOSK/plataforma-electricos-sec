@@ -1,15 +1,14 @@
 import { db, guardarDb } from '@/mocks/db';
-import type { EstadoProyecto, ProyectoResumen } from '@/types/proyecto';
+import type { EstadoProyecto } from '@/types/proyecto';
 import type { SolicitudExtension } from '@/types/extension';
 import type { EstadoUsuario, Rol, Usuario } from '@/types/usuario';
 import { coincide } from '@/utils/texto';
+import { solicitudExtensionDetalleDesdeApi } from './api/aprendizaje';
 import { estadoApi, rolApi, usuarioDesdeApi, type UsuarioApi } from './api/usuarios';
 import { emitirCambio } from './eventos';
 import { http, USE_MOCKS } from './http';
 import { clonar, delay, ServiceError } from './mockDelay';
 import { notificacionesService } from './notificacionesService';
-import { proyectosService } from './proyectosService';
-import { tiposTEService } from './tiposTEService';
 
 export interface FiltrosUsuarios {
   q?: string;
@@ -44,6 +43,40 @@ export interface MetricasAdmin {
   contenidoReciente: ContenidoReciente[];
 }
 
+interface MetricasApi {
+  usuariosPorEstado: Partial<Record<'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'SUSPENDIDO', number>>;
+  solicitudesPendientes: number;
+  totalProyectos: number;
+  proyectosPorEstado: Partial<Record<'BORRADOR' | 'EN_DESARROLLO' | 'LISTO_PARA_DECLARAR' | 'DECLARADO', number>>;
+  proyectosPorTipo: MetricasAdmin['proyectosPorTipo'];
+  reunionesAgendadas: number;
+  totalDocumentos: number;
+  /** mes: "YYYY-MM" */
+  registrosPorMes: Array<{ mes: string; total: number }>;
+  contenidoReciente: Array<{ id: string; tipo: 'documento' | 'video'; titulo: string; fecha: string }>;
+}
+
+function metricasDesdeApi(m: MetricasApi): MetricasAdmin {
+  const usuariosPorEstado: Record<EstadoUsuario, number> = { pendiente: 0, aprobado: 0, rechazado: 0, suspendido: 0 };
+  Object.entries(m.usuariosPorEstado).forEach(([k, v]) => (usuariosPorEstado[k.toLowerCase() as EstadoUsuario] = v ?? 0));
+  const proyectosPorEstado: Record<EstadoProyecto, number> = { borrador: 0, en_desarrollo: 0, listo_para_declarar: 0, declarado: 0 };
+  Object.entries(m.proyectosPorEstado).forEach(([k, v]) => (proyectosPorEstado[k.toLowerCase() as EstadoProyecto] = v ?? 0));
+  return {
+    usuariosPorEstado,
+    solicitudesPendientes: m.solicitudesPendientes,
+    totalProyectos: m.totalProyectos,
+    proyectosPorEstado,
+    proyectosPorTipo: m.proyectosPorTipo,
+    reunionesAgendadas: m.reunionesAgendadas,
+    totalDocumentos: m.totalDocumentos,
+    registrosPorMes: m.registrosPorMes.map((r) => {
+      const [y, mes] = r.mes.split('-').map(Number);
+      return { mes: new Date(y!, mes! - 1, 1).toLocaleDateString('es-CL', { month: 'short' }), total: r.total };
+    }),
+    contenidoReciente: m.contenidoReciente.map((c) => ({ ...c, to: c.tipo === 'documento' ? `/aprendizaje/pliegos/${c.id}` : `/aprendizaje/videos/${c.id}` })),
+  };
+}
+
 /** Base de ejemplo para el gráfico de registros (meses previos a los datos simulados). */
 const registrosBase = [4, 6, 5, 9, 7, 11];
 
@@ -55,15 +88,12 @@ function usuarioPorId(id: string): Usuario {
 
 export const adminService = {
   async metricas(): Promise<MetricasAdmin> {
+    if (!USE_MOCKS) return metricasDesdeApi(await http<MetricasApi>('/admin/metricas'));
     await delay(250);
     const usuariosPorEstado: Record<EstadoUsuario, number> = { pendiente: 0, aprobado: 0, rechazado: 0, suspendido: 0 };
     db.usuarios.filter((u) => u.rol === 'electrico').forEach((u) => usuariosPorEstado[u.estado]++);
 
-    // Con la API, usuarios, proyectos y tipos TE vienen del servidor; el resto aún es simulado
-    const [proyectos, tipos] = USE_MOCKS
-      ? [db.proyectos, db.tiposTE]
-      : await Promise.all([proyectosService.listar({ rol: 'admin' } as Usuario), tiposTEService.listar()]);
-    if (!USE_MOCKS) Object.assign(usuariosPorEstado, await adminService.contarUsuariosPorEstado());
+    const [proyectos, tipos] = [db.proyectos, db.tiposTE];
 
     const proyectosPorEstado: Record<EstadoProyecto, number> = { borrador: 0, en_desarrollo: 0, listo_para_declarar: 0, declarado: 0 };
     proyectos.forEach((p) => proyectosPorEstado[p.estado]++);
@@ -96,7 +126,7 @@ export const adminService = {
       proyectosPorEstado,
       proyectosPorTipo,
       reunionesAgendadas: db.reuniones.filter((r) => r.estado === 'agendada').length,
-      totalDocumentos: USE_MOCKS ? db.documentos.length : (proyectos as ProyectoResumen[]).reduce((n, p) => n + p.totalDocumentos, 0),
+      totalDocumentos: db.documentos.length,
       registrosPorMes,
       contenidoReciente,
     };
@@ -174,6 +204,9 @@ export const adminService = {
   // ---- Solicitudes de extensiones ----
 
   async listarSolicitudesExtension(): Promise<SolicitudExtensionDetalle[]> {
+    if (!USE_MOCKS) {
+      return (await http<Parameters<typeof solicitudExtensionDetalleDesdeApi>[0][]>('/admin/solicitudes-extensiones')).map(solicitudExtensionDetalleDesdeApi);
+    }
     await delay(200);
     return clonar(
       db.solicitudesExtension

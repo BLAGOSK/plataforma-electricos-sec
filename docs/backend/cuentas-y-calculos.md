@@ -150,10 +150,32 @@ Con `VITE_USE_MOCKS=false`, el **directorio de asesores**, la **agenda**, las **
 | `GET /api/notificaciones` · `POST /api/notificaciones/:id/leida` · `POST /api/notificaciones/leidas` | Notificaciones. |
 | `GET/POST /api/admin/asesores` · `PUT/DELETE /api/admin/asesores/:id` | Administración (un asesor con historial no se elimina: se desactiva). |
 
+## Aprendizaje, extensiones y métricas
+
+Con `VITE_USE_MOCKS=false` ya no queda ningún módulo con datos simulados: la **biblioteca normativa**,
+los **videos con material descargable**, las **solicitudes de extensiones**, la **búsqueda global** y el
+**panel de administración** usan la API.
+
+- **Extensiones:** el estado de cada herramienta para el usuario es el de su última solicitud
+  (`PENDIENTE`, `APROBADA` → activa, `RECHAZADA` con motivo; tras un rechazo se puede volver a
+  solicitar). Los administradores reciben una notificación por solicitud y el usuario otra al
+  resolverse. El administrador tiene todas las extensiones activas.
+- **Normativa y videos:** el administrador publica y edita (multipart: `archivo` para normativa,
+  `materiales` para videos; los arreglos `tiposTE` y `quitar` van como JSON). Al reemplazar o quitar
+  un archivo se borra del almacenamiento. Los enlaces de video solo pueden ser de YouTube o Vimeo.
+- **Métricas:** usuarios por estado, solicitudes pendientes, proyectos por estado y tipo, reuniones
+  próximas, documentos, registros reales de los últimos 6 meses y contenido reciente.
+
+| Endpoint | Descripción |
+|---|---|
+| `GET /api/normativa` · `GET /api/normativa/:id` · `POST/PUT/DELETE` (admin) | Biblioteca (filtros `q`, `tipoTEId`, `categoria`). |
+| `GET /api/videos` · `GET /api/videos/:id` · `POST/PUT/DELETE` (admin) | Videos con material. |
+| `GET /api/extensiones` · `POST /api/extensiones/:id/solicitudes` | Extensiones con mi estado · solicitar. |
+| `GET /api/admin/solicitudes-extensiones` · `POST …/:id/resolver` | Revisión (`decision: APROBADA \| RECHAZADA`, `motivo`). |
+| `GET /api/admin/metricas` | Panel de administración. |
+
 ## Pendiente
 
-- Migrar a la API los demás módulos (aprendizaje, solicitudes de extensiones, métricas de administración…). Mientras
-  tanto, con `VITE_USE_MOCKS=false` las extensiones quedan habilitadas para toda cuenta aprobada.
 - Verificación de correo, recuperación de contraseña y Google/Microsoft (OAuth).
 - Enviar por correo la invitación a una empresa (hoy se ve dentro de la plataforma).
 - Que el asesor edite su propio perfil y horario (hoy lo hace el administrador); recordatorios por
@@ -164,5 +186,5 @@ Con `VITE_USE_MOCKS=false`, el **directorio de asesores**, la **agenda**, las **
 `npm run test:e2e` (requiere PostgreSQL con `DATABASE_URL` de `apps/api/.env`, migraciones aplicadas)
 recorre registro, aprobación, login en dos equipos, guardar/importar/eliminar, aislamiento entre
 usuarios, rotación del token de refresco, empresas, proyectos con documentos y el flujo completo de
-asesorías (solicitud → chat → reunión → reseña). `agenda.spec.ts` prueba el cálculo de bloques y la
+asesorías (solicitud → chat → reunión → reseña), biblioteca, videos, solicitudes de extensiones y métricas. `agenda.spec.ts` prueba el cálculo de bloques y la
 conversión de horario chileno.

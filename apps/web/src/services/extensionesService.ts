@@ -1,7 +1,8 @@
 import { db, guardarDb, nuevoId } from '@/mocks/db';
 import type { Extension, ExtensionConEstado, ExtensionSlug, SolicitudExtension } from '@/types/extension';
+import { extensionDesdeApi, solicitudExtensionDesdeApi, type ExtensionApi, type SolicitudExtensionApi } from './api/aprendizaje';
 import { emitirCambio } from './eventos';
-import { USE_MOCKS } from './http';
+import { http, USE_MOCKS } from './http';
 import { clonar, delay, ServiceError } from './mockDelay';
 import { notificacionesService } from './notificacionesService';
 
@@ -13,17 +14,13 @@ function ultimaSolicitud(usuarioId: string, extensionId: string): SolicitudExten
 }
 
 function conEstado(usuarioId: string): ExtensionConEstado[] {
-  // Con la API las cuentas son reales pero las solicitudes de extensiones aún viven en la base
-  // simulada de cada navegador: mientras se migra ese módulo, las extensiones quedan habilitadas
-  // para toda cuenta aprobada, así funcionan igual desde cualquier equipo.
-  if (!USE_MOCKS) return db.extensiones.map((e) => ({ ...e, estado: 'activa' as const, solicitud: undefined }));
   return db.extensiones.map((e) => {
     const solicitud = ultimaSolicitud(usuarioId, e.id);
     return { ...e, estado: solicitud?.estado ?? 'no_solicitada', solicitud };
   });
 }
 
-export const extensionesService = {
+const extensionesMock = {
   async listarParaUsuario(usuarioId: string): Promise<ExtensionConEstado[]> {
     await delay(150);
     return clonar(conEstado(usuarioId));
@@ -105,3 +102,43 @@ export const extensionesService = {
     return clonar(s);
   },
 };
+
+/** Con servidor, el estado sale de las solicitudes guardadas; el administrador tiene todas activas. */
+const extensionesApi: typeof extensionesMock = {
+  async listarParaUsuario() {
+    return (await http<ExtensionApi[]>('/extensiones')).map(extensionDesdeApi);
+  },
+  async activas(usuarioId) {
+    return (await extensionesApi.listarParaUsuario(usuarioId)).filter((e) => e.estado === 'activa');
+  },
+  async obtenerParaUsuario(usuarioId, slug) {
+    const ext = (await extensionesApi.listarParaUsuario(usuarioId)).find((e) => e.slug === slug);
+    if (!ext) throw new ServiceError('Extensión no encontrada', 404);
+    return ext;
+  },
+  async obtenerPorSlug(slug) {
+    const ext = (await http<ExtensionApi[]>('/extensiones')).find((e) => e.slug === slug);
+    if (!ext) throw new ServiceError('Extensión no encontrada', 404);
+    const { estado: _e, solicitud: _s, ...base } = extensionDesdeApi(ext);
+    return base;
+  },
+  async solicitar(_usuarioId, extensionId, comentario) {
+    const s = await http<SolicitudExtensionApi>(`/extensiones/${encodeURIComponent(extensionId)}/solicitudes`, { method: 'POST', body: JSON.stringify({ comentario: comentario?.trim() || undefined }) });
+    emitirCambio('extensiones');
+    return solicitudExtensionDesdeApi(s);
+  },
+  async listarSolicitudes() {
+    return (await http<SolicitudExtensionApi[]>('/admin/solicitudes-extensiones')).map(solicitudExtensionDesdeApi);
+  },
+  async resolverSolicitud(solicitudId, decision, motivoRechazo) {
+    if (decision === 'rechazada' && !motivoRechazo?.trim()) throw new ServiceError('Debes indicar el motivo del rechazo');
+    const s = await http<SolicitudExtensionApi>(`/admin/solicitudes-extensiones/${encodeURIComponent(solicitudId)}/resolver`, {
+      method: 'POST',
+      body: JSON.stringify({ decision: decision === 'activa' ? 'APROBADA' : 'RECHAZADA', motivo: motivoRechazo?.trim() || undefined }),
+    });
+    emitirCambio('extensiones');
+    return solicitudExtensionDesdeApi(s);
+  },
+};
+
+export const extensionesService = USE_MOCKS ? extensionesMock : extensionesApi;
