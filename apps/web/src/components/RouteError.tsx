@@ -1,11 +1,17 @@
+import { useEffect } from 'react';
 import { isRouteErrorResponse, useRouteError } from 'react-router-dom';
 import { TriangleAlert } from 'lucide-react';
+import { reportarError } from '@/utils/monitoreo';
 import { ButtonLink } from '@/components/ui';
 import { NotFoundPage } from './NotFoundPage';
 
 /** Pantalla de error para fallos no controlados en una ruta. */
 export function RouteError() {
   const error = useRouteError();
+  const noEncontrada = isRouteErrorResponse(error) && error.status === 404;
+  useEffect(() => {
+    if (!noEncontrada) reportarError(error);
+  }, [error, noEncontrada]);
   if (isRouteErrorResponse(error) && error.status === 404) return <NotFoundPage />;
   const mensaje = error instanceof Error ? error.message : 'Error desconocido';
   return (
