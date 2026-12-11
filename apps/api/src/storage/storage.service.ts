@@ -74,6 +74,13 @@ export class StorageService implements OnModuleInit {
     return { objectKey, nombreOriginal: sanearNombreArchivo(nombreOriginal), mimeType, tamano: contenido.length, sha256 };
   }
 
+  /** Contenido completo de un objeto (para armar el expediente ZIP en el servidor). */
+  async leer(objectKey: string): Promise<Buffer> {
+    const r = await this.client.send(new GetObjectCommand({ Bucket: this.bucket, Key: objectKey }));
+    if (!r.Body) throw new Error(`Objeto vacío: ${objectKey}`);
+    return Buffer.from(await r.Body.transformToByteArray());
+  }
+
   /** `ttlSeg` permite URLs más largas para listados que el usuario deja abiertos (máx. 1 h). */
   async urlDescarga(objectKey: string, nombreArchivo: string, inline = false, ttlSeg?: number): Promise<UrlDescarga> {
     const ttl = Math.min(ttlSeg ?? this.env.PRESIGN_TTL_SEG, 3600);

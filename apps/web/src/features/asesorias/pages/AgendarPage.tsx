@@ -172,15 +172,15 @@ export function AgendarPage() {
             </div>
             <dl className="space-y-2 text-sm">
               <div className="flex items-start gap-2">
-                <CalendarCheck className="mt-0.5 h-4 w-4 text-slate-400" />
-                <dd className="capitalize text-slate-700">{slot ? formatFechaLarga(slot) : <span className="normal-case text-slate-400">Sin fecha seleccionada</span>}</dd>
+                <CalendarCheck className="mt-0.5 h-4 w-4 text-slate-500" />
+                <dd className="capitalize text-slate-700">{slot ? formatFechaLarga(slot) : <span className="normal-case text-slate-500">Sin fecha seleccionada</span>}</dd>
               </div>
               <div className="flex items-start gap-2">
-                <Clock className="mt-0.5 h-4 w-4 text-slate-400" />
+                <Clock className="mt-0.5 h-4 w-4 text-slate-500" />
                 <dd className="text-slate-700">{slot ? `${formatHora(slot)} · 60 min` : '—'}</dd>
               </div>
               <div className="flex items-start gap-2">
-                {modalidad === 'videollamada' ? <Video className="mt-0.5 h-4 w-4 text-slate-400" /> : <Building2 className="mt-0.5 h-4 w-4 text-slate-400" />}
+                {modalidad === 'videollamada' ? <Video className="mt-0.5 h-4 w-4 text-slate-500" /> : <Building2 className="mt-0.5 h-4 w-4 text-slate-500" />}
                 <dd className="text-slate-700">{modalidad === 'videollamada' ? 'Videollamada' : direccion || 'Presencial (dirección pendiente)'}</dd>
               </div>
             </dl>

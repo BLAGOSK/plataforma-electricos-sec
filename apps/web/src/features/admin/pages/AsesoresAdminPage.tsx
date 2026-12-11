@@ -87,7 +87,7 @@ export function AsesoresAdminPage() {
                     <TETags ids={a.tiposTE} porId={porId} />
                   </Td>
                   <Td className="whitespace-nowrap">
-                    {a.totalResenas ? <StarRating value={a.calificacion} size="sm" mostrarValor totalResenas={a.totalResenas} /> : <span className="text-xs text-slate-400">Sin reseñas</span>}
+                    {a.totalResenas ? <StarRating value={a.calificacion} size="sm" mostrarValor totalResenas={a.totalResenas} /> : <span className="text-xs text-slate-500">Sin reseñas</span>}
                   </Td>
                   <Td className="whitespace-nowrap">{formatCLP(a.tarifaHora)}</Td>
                   <Td>

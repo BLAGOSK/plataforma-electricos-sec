@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { errorTipoArchivo } from '@electricos/shared';
+import { armarExpediente, errorTipoArchivo, nombreZipExpediente, type ArchivoExpediente, type DatosExpediente } from '@electricos/shared';
 import type { CategoriaDocumento, Prisma } from '@prisma/client';
 import { ENV } from '../../config/config.module';
 import type { Env } from '../../config/env';
@@ -8,12 +8,25 @@ import { StorageService } from '../../storage/storage.service';
 import type { ArchivoSubido } from '../auth/auth.service';
 import type { UsuarioToken } from '../auth/usuario-actual.decorator';
 import { revisionValida, type NuevaRevisionDto, type NuevoDocumentoDto } from './proyectos.schemas';
-import { ProyectosService, type ProyectoCompleto } from './proyectos.service';
+import { ETIQUETA_ESTADO, ProyectosService, type ProyectoCompleto } from './proyectos.service';
 
 const INCLUIR = {
   revisiones: { orderBy: { createdAt: 'asc' }, include: { subidoPor: { select: { nombreCompleto: true } } } },
 } satisfies Prisma.DocumentoInclude;
 type DocumentoCompleto = Prisma.DocumentoGetPayload<{ include: typeof INCLUIR }>;
+
+const ETIQUETA_CATEGORIA: Record<CategoriaDocumento, string> = {
+  PLANO: 'Planos',
+  MEMORIA_CALCULO: 'Memoria de cálculo',
+  FOTOGRAFIA: 'Fotografías',
+  TABLA: 'Cuadros de carga',
+  CERTIFICADO: 'Certificados',
+  OTRO: 'Otros',
+};
+const ORDEN_CATEGORIA = Object.keys(ETIQUETA_CATEGORIA) as CategoriaDocumento[];
+
+/** Tope del expediente armado en memoria: sobre esto conviene descargar por documento. */
+const MAX_EXPEDIENTE_MB = 300;
 
 /** Las URLs de los listados duran 1 h: la vista puede quedar abierta mientras se trabaja. */
 const TTL_URL_SEG = 3600;
@@ -118,6 +131,72 @@ export class DocumentosService {
     for (const r of doc.revisiones) {
       await this.storage.eliminar(r.objectKey).catch((e: Error) => this.logger.warn(`No se pudo borrar ${r.objectKey}: ${e.message}`));
     }
+  }
+
+  /**
+   * Expediente ZIP del proyecto: la revisión vigente de cada documento por categoría, más un índice
+   * (LEEME.txt e indice.csv) con los datos del proyecto y el estado de los documentos requeridos.
+   * Un archivo que no se pueda leer del almacenamiento queda anotado en el índice en vez de fallar.
+   */
+  async expediente(u: UsuarioToken, proyectoId: string): Promise<{ nombre: string; zip: Buffer }> {
+    const p = await this.proyectos.cargar(u, proyectoId);
+    const [docs, requeridos] = await Promise.all([
+      this.prisma.documento.findMany({
+        where: { proyectoId },
+        include: { revisiones: { where: { esVigente: true }, include: { subidoPor: { select: { nombreCompleto: true } } } }, documentoRequerido: { select: { nombre: true } } },
+        orderBy: { createdAt: 'asc' },
+      }),
+      this.prisma.documentoRequerido.findMany({ where: { tipoTEId: p.tipoTEId }, orderBy: { orden: 'asc' }, select: { id: true, nombre: true, obligatorio: true } }),
+    ]);
+    const conVigente = docs
+      .filter((d) => d.revisiones[0])
+      .sort((a, b) => ORDEN_CATEGORIA.indexOf(a.categoria) - ORDEN_CATEGORIA.indexOf(b.categoria));
+    const totalMb = conVigente.reduce((s, d) => s + d.revisiones[0]!.tamano, 0) / 1024 / 1024;
+    if (totalMb > MAX_EXPEDIENTE_MB) {
+      throw new BadRequestException(`Los documentos suman ${Math.round(totalMb)} MB; el expediente admite hasta ${MAX_EXPEDIENTE_MB} MB. Descárgalos por documento.`);
+    }
+    const datos: DatosExpediente = {
+      codigo: p.codigo,
+      nombre: p.nombre,
+      tipoTE: `${p.tipoTE.codigo} · ${p.tipoTE.nombre}`,
+      estado: ETIQUETA_ESTADO[p.estado] ?? p.estado,
+      propietario: p.propietario.nombreCompleto,
+      empresa: p.organizacion?.nombre,
+      cliente: [p.clienteNombre, p.clienteRut].filter(Boolean).join(' · '),
+      direccion: `${p.direccion}, ${p.comuna}, ${p.region}`,
+      potenciaKw: Number(p.potenciaKw),
+      folioSec: p.folioSec ?? undefined,
+      requisitos: requeridos.map((r) => ({ nombre: r.nombre, obligatorio: r.obligatorio, documento: conVigente.find((d) => d.documentoRequeridoId === r.id)?.nombre })),
+      documentos: conVigente.map((d) => {
+        const r = d.revisiones[0]!;
+        return {
+          nombre: d.nombre,
+          categoria: ETIQUETA_CATEGORIA[d.categoria],
+          revision: r.codigo,
+          comentario: r.comentario,
+          archivoNombre: r.nombreOriginal,
+          fecha: r.createdAt.toISOString(),
+          autor: r.subidoPor.nombreCompleto,
+          tamano: r.tamano,
+          sha256: r.sha256,
+          requisito: d.documentoRequerido?.nombre,
+        };
+      }),
+      generado: new Date(),
+      zonaHoraria: this.env.ZONA_HORARIA,
+    };
+    // Lectura secuencial: acota la memoria y las conexiones simultáneas al almacenamiento
+    const archivos: ArchivoExpediente[] = [];
+    for (const d of conVigente) {
+      const r = d.revisiones[0]!;
+      try {
+        archivos.push(new Uint8Array(await this.storage.leer(r.objectKey)));
+      } catch (e) {
+        this.logger.warn(`Expediente ${p.codigo}: no se pudo leer ${r.objectKey}: ${(e as Error).message}`);
+        archivos.push(null);
+      }
+    }
+    return { nombre: nombreZipExpediente(datos), zip: Buffer.from(armarExpediente(datos, archivos)) };
   }
 
   private async cargar(u: UsuarioToken, id: string): Promise<DocumentoCompleto> {

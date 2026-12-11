@@ -56,7 +56,7 @@ export function PasoTipoTE({ tipos, seleccionado, onSeleccionar, error }: Props)
                 <CheckCircle2 className={cn('mt-0.5 h-4 w-4 shrink-0', d.obligatorio ? 'text-brand-600' : 'text-slate-300')} />
                 <span>
                   {d.nombre}
-                  {!d.obligatorio && <span className="text-xs text-slate-400"> (opcional)</span>}
+                  {!d.obligatorio && <span className="text-xs text-slate-500"> (opcional)</span>}
                 </span>
               </li>
             ))}

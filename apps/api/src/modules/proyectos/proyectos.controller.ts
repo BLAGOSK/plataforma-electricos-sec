@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, StreamableFile, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ZodPipe } from '../../common/zod.pipe';
@@ -94,6 +94,13 @@ export class ProyectosController {
   @ApiOperation({ summary: 'Documentos del proyecto con sus revisiones (URLs temporales de 1 h)' })
   documentosDe(@UsuarioActual() u: UsuarioToken, @Param('id', ParseUUIDPipe) id: string) {
     return this.documentos.listar(u, id);
+  }
+
+  @Get('proyectos/:id/expediente')
+  @ApiOperation({ summary: 'Expediente ZIP: revisión vigente de cada documento con un índice del proyecto' })
+  async expediente(@UsuarioActual() u: UsuarioToken, @Param('id', ParseUUIDPipe) id: string) {
+    const { nombre, zip } = await this.documentos.expediente(u, id);
+    return new StreamableFile(zip, { type: 'application/zip', disposition: `attachment; filename="${nombre}"`, length: zip.length });
   }
 
   @Post('proyectos/:id/documentos')

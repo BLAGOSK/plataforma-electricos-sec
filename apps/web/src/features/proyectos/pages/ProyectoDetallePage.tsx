@@ -12,6 +12,7 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { Alert, Badge, ButtonLink, Card, Cargando, EmptyState, TabsNav } from '@/components/ui';
 import { AbrirExtensionMenu } from '../components/AbrirExtensionMenu';
 import { CambiarEstadoMenu } from '../components/CambiarEstadoMenu';
+import { DescargarExpedienteButton } from '../components/DescargarExpedienteButton';
 import { TipoTEBadge } from '../components/TipoTEBadge';
 import type { ProyectoDetalleContext } from '../context';
 
@@ -88,6 +89,7 @@ export function ProyectoDetallePage() {
         }
         acciones={
           <>
+            <DescargarExpedienteButton proyectoId={proyecto.id} />
             <AbrirExtensionMenu proyectoId={proyecto.id} />
             <CambiarEstadoMenu proyecto={proyecto} />
           </>

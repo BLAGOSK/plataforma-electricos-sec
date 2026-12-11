@@ -274,7 +274,7 @@ export function CalculadoraTablero({ proyectoNombre, onGuardar }: Props) {
                         return (
                           <Tr key={alt} className={cn(d.alturaVerificacion === alt && 'bg-brand-50/60 font-semibold')}>
                             <Td className="whitespace-nowrap">
-                              {ETIQUETA_ALTURA[alt]} <span className="text-xs font-normal text-slate-400">{ref}</span>
+                              {ETIQUETA_ALTURA[alt]} <span className="text-xs font-normal text-slate-500">{ref}</span>
                             </Td>
                             <Td className="whitespace-nowrap">{fmt(dt, 1)} K</Td>
                             <Td className={cn('whitespace-nowrap', t > d.temperaturaMaxima ? 'text-red-600' : 'text-emerald-700')}>{fmt(t, 1)} °C</Td>

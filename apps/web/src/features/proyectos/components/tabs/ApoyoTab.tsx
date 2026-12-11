@@ -48,7 +48,7 @@ export function ApoyoTab() {
       </ReferencialAviso>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <Card>
             <CardHeader title={`Guía de declaración ${tipoTE.codigo}`} description={tipoTE.nombre} />
             <CardBody>
@@ -95,7 +95,7 @@ export function ApoyoTab() {
           </Card>
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <Card>
             <CardHeader title="Checklist de requisitos" description="Marca lo que ya verificaste" />
             <CardBody className="space-y-4">
@@ -127,7 +127,7 @@ export function ApoyoTab() {
                     <>
                       <Icon className="h-4 w-4 shrink-0 text-brand-600" />
                       <span className="flex-1">{m.titulo}</span>
-                      {externo && <ExternalLink className="h-3.5 w-3.5 text-slate-400" />}
+                      {externo && <ExternalLink className="h-3.5 w-3.5 text-slate-500" />}
                     </>
                   );
                   return (

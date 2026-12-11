@@ -26,7 +26,7 @@ export function UserMenu() {
             <span className="block max-w-[10rem] truncate text-sm font-medium text-slate-800">{usuario.nombre}</span>
             <span className="block text-[11px] text-slate-500">{usuario.rol === 'admin' ? 'Administrador' : 'Instalador eléctrico'}</span>
           </span>
-          <ChevronDown className="hidden h-4 w-4 text-slate-400 md:block" />
+          <ChevronDown className="hidden h-4 w-4 text-slate-500 md:block" />
         </button>
       )}
     >

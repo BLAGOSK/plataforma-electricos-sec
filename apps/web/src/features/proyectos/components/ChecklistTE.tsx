@@ -39,7 +39,7 @@ export function ChecklistTE({ tipoTE, documentos, onCargar, compacto }: Props) {
               <div className="min-w-0 flex-1">
                 <p className={cn('text-sm', doc ? 'text-slate-700' : 'font-medium text-slate-900')}>
                   {r.nombre}
-                  {!r.obligatorio && <span className="ml-1.5 text-xs font-normal text-slate-400">(opcional)</span>}
+                  {!r.obligatorio && <span className="ml-1.5 text-xs font-normal text-slate-500">(opcional)</span>}
                 </p>
                 {doc ? (
                   <p className="truncate text-xs text-emerald-700">

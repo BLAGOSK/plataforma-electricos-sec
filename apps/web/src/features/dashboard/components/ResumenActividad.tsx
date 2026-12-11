@@ -51,7 +51,7 @@ export function ResumenActividad() {
   return (
     <div className="grid gap-4 md:grid-cols-3">
       {items.map(({ to, icon: Icon, titulo, detalle }) => (
-        <Link key={titulo} to={to} className="group">
+        <Link key={titulo} to={to} className="group min-w-0">
           <Card className="flex h-full items-start gap-3 p-4 transition-shadow group-hover:shadow-md">
             <span className="rounded-lg bg-slate-100 p-2 text-slate-600">
               <Icon className="h-5 w-5" />

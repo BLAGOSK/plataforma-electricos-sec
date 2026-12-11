@@ -30,7 +30,7 @@ export function DocumentosTab() {
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         {!soloLectura && (
           <FileDropzone
             accept={ACCEPT_DOCUMENTOS}
@@ -42,7 +42,7 @@ export function DocumentosTab() {
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="scrollbar-thin flex gap-2 overflow-x-auto pb-1">
+          <div className="scrollbar-thin flex min-w-0 max-w-full gap-2 overflow-x-auto pb-1">
             <button
               onClick={() => setFiltro('')}
               className={cn(
@@ -94,7 +94,7 @@ export function DocumentosTab() {
               <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
                 <c.icon className="h-4 w-4 text-brand-600" />
                 <h3 className="text-sm font-semibold text-slate-900">{c.label}</h3>
-                <span className="text-xs text-slate-400">({conteo(c.value)})</span>
+                <span className="text-xs text-slate-500">({conteo(c.value)})</span>
               </div>
               <ul className="divide-y divide-slate-100">
                 {documentos

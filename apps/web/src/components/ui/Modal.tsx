@@ -46,7 +46,7 @@ export function Modal({ abierto, onClose, titulo, descripcion, children, footer,
             <h2 className="text-lg font-semibold text-slate-900">{titulo}</h2>
             {descripcion && <p className="mt-0.5 text-sm text-slate-500">{descripcion}</p>}
           </div>
-          <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600" aria-label="Cerrar">
+          <button onClick={onClose} className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-600" aria-label="Cerrar">
             <X className="h-5 w-5" />
           </button>
         </div>

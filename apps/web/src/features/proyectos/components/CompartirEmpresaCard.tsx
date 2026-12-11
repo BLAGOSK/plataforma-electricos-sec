@@ -43,7 +43,7 @@ export function CompartirEmpresaCard({ proyecto }: { proyecto: ProyectoResumen }
       <CardHeader title="Empresa" />
       <CardBody className="space-y-3 text-sm">
         <p className="flex items-start gap-2 text-slate-600">
-          <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+          <Building2 className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
           {proyecto.organizacion ? (
             <span>
               Compartido con <strong className="text-slate-900">{proyecto.organizacion.nombre}</strong>: sus miembros lo ven, suben documentos y cambian el estado.

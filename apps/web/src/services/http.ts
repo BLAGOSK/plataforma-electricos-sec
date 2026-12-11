@@ -65,7 +65,8 @@ export async function cerrarSesionHttp(): Promise<void> {
   await fetch(`${API_URL}/auth/logout`, { method: 'POST', credentials: 'include', headers: CSRF }).catch(() => undefined);
 }
 
-export async function http<T>(ruta: string, init: RequestInit = {}, reintentar = true): Promise<T> {
+/** Solicitud autenticada: renueva el token vencido una vez y lanza ServiceError si no es 2xx. */
+async function solicitar(ruta: string, init: RequestInit, reintentar: boolean): Promise<Response> {
   const headers = new Headers(init.headers);
   if (init.body !== undefined && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json');
   if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
@@ -80,8 +81,20 @@ export async function http<T>(ruta: string, init: RequestInit = {}, reintentar =
   // (los endpoints de autenticación públicos no se reintentan)
   const autenticada = !ruta.startsWith('/auth/') || ruta === '/auth/reenviar-verificacion';
   if (res.status === 401 && reintentar && autenticada && (await refrescarSesion())) {
-    return http<T>(ruta, init, false);
+    return solicitar(ruta, init, false);
   }
   if (!res.ok) throw await errorDe(res);
+  return res;
+}
+
+export async function http<T>(ruta: string, init: RequestInit = {}, reintentar = true): Promise<T> {
+  const res = await solicitar(ruta, init, reintentar);
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+}
+
+/** Descarga un archivo de la API (ZIP, PDF…) con el nombre que indica `Content-Disposition`. */
+export async function httpArchivo(ruta: string, nombrePorDefecto: string): Promise<{ blob: Blob; nombre: string }> {
+  const res = await solicitar(ruta, {}, true);
+  const nombre = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? nombrePorDefecto;
+  return { blob: await res.blob(), nombre };
 }

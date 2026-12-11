@@ -53,7 +53,7 @@ function FilaReunion({ r }: { r: ReunionDetalle }) {
           )}{' '}
           · {formatHora(r.fechaInicio)} · {r.duracionMin} min
           {r.estado === 'cancelada' && r.canceladaPorAsesor !== undefined && (
-            <span className="text-slate-400"> · cancelada por {r.canceladaPorAsesor ? (r.comoAsesor ? 'ti' : 'el asesor') : r.comoAsesor ? 'el usuario' : 'ti'}</span>
+            <span className="text-slate-500"> · cancelada por {r.canceladaPorAsesor ? (r.comoAsesor ? 'ti' : 'el asesor') : r.comoAsesor ? 'el usuario' : 'ti'}</span>
           )}
         </p>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">

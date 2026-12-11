@@ -81,7 +81,7 @@ export function NotificacionesMenu() {
                         {!n.leida && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brand-600" />}
                       </span>
                       <span className="mt-0.5 block text-xs text-slate-600">{n.mensaje}</span>
-                      <span className="mt-1 block text-[11px] text-slate-400">{tiempoRelativo(n.fecha)}</span>
+                      <span className="mt-1 block text-[11px] text-slate-500">{tiempoRelativo(n.fecha)}</span>
                     </span>
                   </button>
                 );

@@ -100,7 +100,7 @@ export function ResumenTab() {
                       </span>
                       <span className="block truncate text-xs text-slate-500">{a.comentario}</span>
                     </span>
-                    <span className="shrink-0 text-xs text-slate-400" title={formatFechaHora(a.fecha)}>
+                    <span className="shrink-0 text-xs text-slate-500" title={formatFechaHora(a.fecha)}>
                       {tiempoRelativo(a.fecha)}
                     </span>
                   </Link>

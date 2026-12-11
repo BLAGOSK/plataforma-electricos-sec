@@ -42,3 +42,15 @@ export function descargarArchivo(archivo: ArchivoAdjunto): void {
   a.click();
   a.remove();
 }
+
+/** Guarda en el equipo un archivo generado o descargado (ZIP, PDF, Excel…). */
+export function descargarBlob(blob: Blob, nombre: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nombre;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

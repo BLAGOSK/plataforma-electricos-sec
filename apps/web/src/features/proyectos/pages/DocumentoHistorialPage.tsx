@@ -104,7 +104,7 @@ export function DocumentoHistorialPage() {
                         <span className="min-w-0 flex-1 truncate text-xs text-slate-500">{r.archivo.nombre}</span>
                         <button
                           onClick={() => setVisor({ archivo: r.archivo, titulo: `${documento.nombre} · Rev. ${r.numero}` })}
-                          className="rounded p-1 text-slate-400 hover:bg-white hover:text-slate-700"
+                          className="rounded p-1 text-slate-500 hover:bg-white hover:text-slate-700"
                           aria-label={`Ver Rev. ${r.numero}`}
                         >
                           <Eye className="h-4 w-4" />
@@ -112,7 +112,7 @@ export function DocumentoHistorialPage() {
                         <button
                           onClick={() => descargarArchivo(r.archivo)}
                           disabled={!archivoDisponible(r.archivo)}
-                          className="rounded p-1 text-slate-400 hover:bg-white hover:text-slate-700 disabled:opacity-40"
+                          className="rounded p-1 text-slate-500 hover:bg-white hover:text-slate-700 disabled:opacity-40"
                           aria-label={`Descargar Rev. ${r.numero}`}
                         >
                           <Download className="h-4 w-4" />

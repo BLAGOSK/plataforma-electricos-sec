@@ -27,12 +27,12 @@ export function DocumentoAcciones({ documento, soloLectura, onVer, onNuevaRevisi
 
   return (
     <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-      <button onClick={onVer} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="Ver revisión vigente" aria-label="Ver">
+      <button onClick={onVer} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700" title="Ver revisión vigente" aria-label="Ver">
         <Eye className="h-4 w-4" />
       </button>
       <button
         onClick={() => descargarArchivo(vigente.archivo)}
-        className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+        className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
         title="Descargar revisión vigente"
         aria-label="Descargar"
       >
@@ -40,7 +40,7 @@ export function DocumentoAcciones({ documento, soloLectura, onVer, onNuevaRevisi
       </button>
       <Dropdown
         trigger={({ alternar }) => (
-          <button onClick={alternar} className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Más acciones">
+          <button onClick={alternar} className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700" aria-label="Más acciones">
             <MoreVertical className="h-4 w-4" />
           </button>
         )}

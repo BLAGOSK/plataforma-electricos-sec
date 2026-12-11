@@ -63,7 +63,7 @@ export function VideosPage() {
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-slate-500">
                     {v.autor} · {formatFecha(v.fechaPublicacion)}
                   </p>
                 </div>
