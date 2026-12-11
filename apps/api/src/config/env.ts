@@ -17,6 +17,8 @@ export const envSchema = z.object({
   JWT_ACCESS_TTL_SEG: z.coerce.number().int().positive().default(900),
   REFRESH_TTL_DIAS: z.coerce.number().int().positive().default(7),
   COOKIE_SECURE: booleano.default('false'),
+  /** true si la API está detrás de un proxy inverso (IP real para límites de intentos y auditoría) */
+  TRUST_PROXY: booleano.default('false'),
 
   /** Vacío = AWS S3. Con valor = MinIO u otro proveedor compatible. */
   S3_ENDPOINT: opcional(z.string().url()),

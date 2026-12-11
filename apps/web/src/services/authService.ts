@@ -4,7 +4,8 @@ import { formatearRut, mismoRut } from '@/features/auth/utils/rut';
 import type { PerfilPayload, PreferenciasNotificacion, RegistroPayload, Sesion, Usuario } from '@/types/usuario';
 import { archivoDesdeFile } from './archivos';
 import { emitirCambio } from './eventos';
-import { setToken } from './http';
+import { usuarioDesdeApi, type UsuarioApi } from './api/usuarios';
+import { cerrarSesionHttp, http, refrescarSesion, setToken, USE_MOCKS, type RespuestaSesion } from './http';
 import { clonar, delay, ServiceError } from './mockDelay';
 
 const SESION_KEY = 'sec-demo-sesion';
@@ -15,7 +16,8 @@ function usuarioPorId(id: string): Usuario {
   return u;
 }
 
-export const authService = {
+/** Implementación sobre la base simulada (VITE_USE_MOCKS distinto de "false"). */
+const authMock = {
   /** Ingreso con RUT o correo electrónico. */
   async login(identificador: string, password: string): Promise<Sesion> {
     await delay(400);
@@ -119,3 +121,59 @@ export const authService = {
     guardarDb();
   },
 };
+
+/** Implementación sobre la API (VITE_USE_MOCKS=false): cuentas y sesiones en el servidor. */
+const authApi: typeof authMock = {
+  async login(identificador, password) {
+    const r = await http<RespuestaSesion<UsuarioApi>>('/auth/login', { method: 'POST', body: JSON.stringify({ identificador: identificador.trim(), password }) });
+    setToken(r.accessToken);
+    return { usuario: usuarioDesdeApi(r.usuario), token: r.accessToken };
+  },
+
+  async sesionActual() {
+    const r = await refrescarSesion<UsuarioApi>();
+    return r ? usuarioDesdeApi(r.usuario) : null;
+  },
+
+  logout() {
+    void cerrarSesionHttp();
+  },
+
+  async registrar(payload) {
+    const datos = new FormData();
+    datos.set('nombre', payload.nombre.trim());
+    datos.set('rut', payload.rut);
+    datos.set('email', payload.email.trim());
+    datos.set('password', payload.password);
+    datos.set('licenciaNumero', payload.licencia.numero);
+    datos.set('licenciaClase', payload.licencia.clase);
+    // El formulario de registro exige aceptar los términos antes de enviar
+    datos.set('consentimiento', 'true');
+    datos.set('certificado', payload.certificado);
+    const r = await http<RespuestaSesion<UsuarioApi>>('/auth/registro', { method: 'POST', body: datos });
+    setToken(r.accessToken);
+    emitirCambio('usuarios');
+    return usuarioDesdeApi(r.usuario);
+  },
+
+  async actualizarPerfil(_usuarioId, datos) {
+    const u = await http<UsuarioApi>('/usuarios/me', { method: 'PATCH', body: JSON.stringify(datos) });
+    return usuarioDesdeApi(u);
+  },
+
+  async cambiarPassword(_usuarioId, actual, nueva) {
+    // El servidor cierra las sesiones de los demás equipos y entrega una nueva para este
+    const r = await http<RespuestaSesion<UsuarioApi>>('/usuarios/me/password', { method: 'POST', body: JSON.stringify({ actual, nueva }) });
+    setToken(r.accessToken);
+  },
+
+  async obtenerPreferencias() {
+    return http<PreferenciasNotificacion>('/usuarios/me/preferencias');
+  },
+
+  async guardarPreferencias(_usuarioId, prefs) {
+    await http('/usuarios/me/preferencias', { method: 'PUT', body: JSON.stringify(prefs) });
+  },
+};
+
+export const authService = USE_MOCKS ? authMock : authApi;

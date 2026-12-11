@@ -53,3 +53,6 @@ export type EstadoSolicitudExtension = (typeof EstadoSolicitudExtension)[keyof t
 
 export const TipoNotificacion = { INFO: 'INFO', EXITO: 'EXITO', ALERTA: 'ALERTA' } as const;
 export type TipoNotificacion = (typeof TipoNotificacion)[keyof typeof TipoNotificacion];
+
+export const RolOrganizacion = { PROPIETARIO: 'PROPIETARIO', ADMINISTRADOR: 'ADMINISTRADOR', MIEMBRO: 'MIEMBRO' } as const;
+export type RolOrganizacion = (typeof RolOrganizacion)[keyof typeof RolOrganizacion];

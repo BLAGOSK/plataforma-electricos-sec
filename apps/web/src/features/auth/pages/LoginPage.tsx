@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { HardHat, LogIn, Mail, ShieldCheck, Hourglass } from 'lucide-react';
 import { Alert, Button, Input } from '@/components/ui';
 import { PASSWORD_DEMO, usuariosDemo } from '@/mocks/usuarios';
+import { USE_MOCKS } from '@/services/http';
 import { cn } from '@/utils/cn';
 import { useAuth } from '../context/AuthContext';
 
@@ -41,37 +42,39 @@ export function LoginPage() {
       <h1 className="text-2xl font-bold tracking-tight text-slate-900">Iniciar sesión</h1>
       <p className="mt-1 text-sm text-slate-500">Ingresa con tu RUT o correo electrónico.</p>
 
-      {/* Selector de rol de la demo */}
-      <div className="mt-6 rounded-xl border border-dashed border-brand-200 bg-brand-50/50 p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-brand-800">Acceso rápido de demostración</p>
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-          {usuariosDemo.map((u, i) => {
-            const Icon = iconosDemo[i]!;
-            const seleccionado = identificador === u.email;
-            return (
-              <button
-                key={u.email}
-                type="button"
-                onClick={() => {
-                  setIdentificador(u.email);
-                  setPassword(PASSWORD_DEMO);
-                  setError(null);
-                }}
-                className={cn(
-                  'flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-left transition-colors sm:flex-col sm:items-start',
-                  seleccionado ? 'border-brand-500 ring-2 ring-brand-500/20' : 'border-slate-200 hover:border-brand-300',
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0 text-brand-700" />
-                <span>
-                  <span className="block text-sm font-medium text-slate-800">{u.etiqueta}</span>
-                  <span className="block text-xs text-slate-500">{u.descripcion}</span>
-                </span>
-              </button>
-            );
-          })}
+      {/* Selector de rol de la demo (solo con datos simulados: con la API las cuentas son reales) */}
+      {USE_MOCKS && (
+        <div className="mt-6 rounded-xl border border-dashed border-brand-200 bg-brand-50/50 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-brand-800">Acceso rápido de demostración</p>
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {usuariosDemo.map((u, i) => {
+              const Icon = iconosDemo[i]!;
+              const seleccionado = identificador === u.email;
+              return (
+                <button
+                  key={u.email}
+                  type="button"
+                  onClick={() => {
+                    setIdentificador(u.email);
+                    setPassword(PASSWORD_DEMO);
+                    setError(null);
+                  }}
+                  className={cn(
+                    'flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-left transition-colors sm:flex-col sm:items-start',
+                    seleccionado ? 'border-brand-500 ring-2 ring-brand-500/20' : 'border-slate-200 hover:border-brand-300',
+                  )}
+                >
+                  <Icon className="h-4 w-4 shrink-0 text-brand-700" />
+                  <span>
+                    <span className="block text-sm font-medium text-slate-800">{u.etiqueta}</span>
+                    <span className="block text-xs text-slate-500">{u.descripcion}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
 
       <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
         {error && <Alert tipo="error">{error}</Alert>}

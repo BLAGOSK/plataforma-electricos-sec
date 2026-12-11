@@ -2,24 +2,19 @@ import 'dotenv/config';
 import { FASE_ACTUAL, etiquetaVersion } from '@electricos/shared';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import type { NextFunction, Request, Response } from 'express';
-import helmet from 'helmet';
 import { AppModule } from './app.module';
+import { configurarApp } from './app.setup';
 import { ENV } from './config/config.module';
 import type { Env } from './config/env';
 import { VERSION_API } from './version';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
   const env = app.get<Env>(ENV);
 
-  app.setGlobalPrefix('api');
-  // Swagger UI necesita scripts en línea: CSP relajada solo en /api/docs
-  const helmetApi = helmet();
-  const helmetDocs = helmet({ contentSecurityPolicy: false });
-  app.use((req: Request, res: Response, next: NextFunction) => (req.path.startsWith('/api/docs') ? helmetDocs : helmetApi)(req, res, next));
-  app.enableCors({ origin: env.WEB_URL, credentials: true });
+  configurarApp(app, env);
   app.enableShutdownHooks();
 
   const swagger = new DocumentBuilder()

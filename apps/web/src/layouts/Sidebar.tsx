@@ -5,6 +5,7 @@ import { iconosExtension } from '@/features/extensiones/iconos';
 import { useAsync } from '@/hooks/useAsync';
 import { extensionesService } from '@/services/extensionesService';
 import { useVersion } from '@/services/eventos';
+import { USE_MOCKS } from '@/services/http';
 import { cn } from '@/utils/cn';
 import { DETALLE_BUILD, ETIQUETA_VERSION } from '@/utils/version';
 import { Logo } from './Logo';
@@ -112,7 +113,7 @@ export function Sidebar({ abiertoMovil, onCerrar }: SidebarProps) {
       </nav>
 
       <div className="border-t border-white/10 px-5 py-4 text-[11px] text-brand-300/70" title={DETALLE_BUILD}>
-        {ETIQUETA_VERSION} · datos simulados
+        {ETIQUETA_VERSION} · {USE_MOCKS ? 'datos simulados' : 'cuenta en el servidor'}
       </div>
     </div>
   );

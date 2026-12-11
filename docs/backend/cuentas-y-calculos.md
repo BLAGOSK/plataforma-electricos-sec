@@ -1,0 +1,84 @@
+# Cuentas de usuario y cálculos guardados en el servidor
+
+Los cálculos de las extensiones (memorias de cálculo), los listados de circuitos y tableros y los
+datos del instalador para los informes se guardan **en la cuenta del usuario** (PostgreSQL). Así se
+ven desde cualquier equipo con el que inicie sesión.
+
+Se activa en la web con `VITE_USE_MOCKS=false` (ver `apps/web/.env.example`). Con el valor por
+defecto (`true`) la maqueta sigue funcionando con datos simulados en el navegador.
+
+## Autenticación
+
+| Endpoint | Descripción |
+|---|---|
+| `POST /api/auth/registro` | Multipart: datos + certificado SEC (PDF/imagen, ≤ 10 MB). La cuenta queda `PENDIENTE`. |
+| `POST /api/auth/login` | RUT o correo + contraseña. |
+| `POST /api/auth/refresh` | Renueva la sesión con la cookie de refresco (rota el token). |
+| `POST /api/auth/logout` | Cierra la sesión de este equipo. |
+| `GET /api/auth/me` | Usuario en sesión. |
+
+- Contraseñas con **argon2id**; política de `packages/shared/src/password.ts`.
+- **Token de acceso** JWT HS256 de 15 min (`JWT_ACCESS_TTL_SEG`), solo en memoria del navegador.
+- **Token de refresco** opaco en cookie `HttpOnly` + `SameSite=Lax` (`Secure` con `COOKIE_SECURE=true`),
+  limitado a `/api/auth`. En la base se guarda solo su SHA-256. Rota en cada uso; si se reutiliza uno
+  ya rotado se revoca toda la familia (indica robo). Vigencia: `REFRESH_TTL_DIAS`.
+- `refresh` y `logout` exigen la cabecera `X-Sec-Csrf: 1` (fuerza la verificación CORS previa).
+- Límite de intentos por IP: 10/min en login y registro (`@nestjs/throttler`). Detrás de un proxy,
+  `TRUST_PROXY=true`.
+- El estado de la cuenta se lee en cada solicitud: suspender o rechazar corta el acceso de inmediato
+  y revoca sus sesiones. Solo las cuentas `APROBADO` usan las extensiones.
+- El administrador valida cuentas en `GET/PATCH /api/admin/usuarios…` (queda en `AuditLog`).
+
+## Cálculos guardados (`MemoriaCalculo`)
+
+| Endpoint | Descripción |
+|---|---|
+| `GET /api/memorias?extension=&proyecto=` | Cálculos del usuario (y de sus organizaciones). |
+| `POST /api/memorias` | Guarda `{ memoria, proyecto? }`. |
+| `POST /api/memorias/importar` | Sube los cálculos guardados en el navegador (idempotente por `idLocal`). |
+| `POST /api/memorias/eliminar` · `DELETE /api/memorias/:id` | Borrado lógico (`eliminadoAt`). |
+
+Cada cálculo guarda:
+
+- `datos`: la `MemoriaCalculo` completa (la misma que alimenta el informe PDF y el Excel).
+- `versionNormativa` (`NORMATIVA_VIGENTE` de `@electricos/shared`, hoy `RIC-2020`) y
+  `versionPlataforma`, para saber con qué reglas se calculó si cambian los pliegos.
+- Proyecto: `proyectoId` (clave foránea) si el proyecto ya existe en la base y es del usuario; si
+  no, `proyectoRef` con el id del cliente. Al migrar los proyectos a la API se enlazan solos.
+- `organizacionId` (opcional), ver abajo.
+
+### Migración desde el navegador
+
+La primera vez que el usuario abre una extensión con su cuenta, la web sube los cálculos que tenía en
+`localStorage` (`electricos:memorias-calculo:v1`), los borra del navegador y muestra un aviso. Lo mismo
+con los datos del instalador y los listados de circuitos/tableros (si la cuenta aún no los tiene).
+Reintentar no duplica: la base tiene un índice único `(usuarioId, idLocal)`.
+
+> En un equipo compartido, los cálculos que había en el navegador se suben a la primera cuenta que
+> inicie sesión en él.
+
+## Otros datos por usuario
+
+- `GET/PUT /api/usuarios/me/encabezado-informe`: datos del instalador, proyecto y documento que se
+  recuerdan para el próximo informe.
+- `GET/PUT /api/usuarios/me/listados/:clave`: listados de trabajo de las extensiones.
+- `PATCH /api/usuarios/me`, `POST /api/usuarios/me/password` (cierra las demás sesiones),
+  `GET/PUT /api/usuarios/me/preferencias`.
+
+## Organizaciones (preparado)
+
+`Organizacion` y `MiembroOrganizacion` (roles `PROPIETARIO`, `ADMINISTRADOR`, `MIEMBRO`) ya existen en el
+esquema. Un cálculo con `organizacionId` es visible para todos los miembros. Falta la interfaz para
+crear empresas e invitar usuarios.
+
+## Pendiente
+
+- Migrar a la API los demás módulos (proyectos, solicitudes de extensiones, notificaciones…). Mientras
+  tanto, con `VITE_USE_MOCKS=false` las extensiones quedan habilitadas para toda cuenta aprobada.
+- Verificación de correo, recuperación de contraseña y Google/Microsoft (OAuth).
+
+## Pruebas
+
+`npm run test:e2e` (requiere PostgreSQL con `DATABASE_URL` de `apps/api/.env`, migraciones aplicadas)
+recorre registro, aprobación, login en dos equipos, guardar/importar/eliminar, aislamiento entre
+usuarios y rotación del token de refresco.

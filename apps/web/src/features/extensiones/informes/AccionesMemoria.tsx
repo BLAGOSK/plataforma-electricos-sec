@@ -11,6 +11,19 @@ export function AccionesMemoria({ memoria }: { memoria: MemoriaCalculo }) {
   const toast = useToast();
   const { proyecto } = useContextoInforme();
   const [accion, setAccion] = useState<AccionInforme | null>(null);
+  const [guardando, setGuardando] = useState(false);
+
+  const guardar = async () => {
+    setGuardando(true);
+    try {
+      await memoriasStore.guardar(memoria, proyecto && { id: proyecto.id, nombre: proyecto.nombre });
+      toast.exito('Cálculo guardado', `${memoria.titulo}${proyecto ? ` · ${proyecto.nombre}` : ''}. Lo encuentras en «Cálculos guardados».`);
+    } catch (e) {
+      toast.error('No se pudo guardar el cálculo', (e as Error).message);
+    } finally {
+      setGuardando(false);
+    }
+  };
 
   return (
     <>
@@ -18,10 +31,9 @@ export function AccionesMemoria({ memoria }: { memoria: MemoriaCalculo }) {
         size="sm"
         variant="secondary"
         icon={Save}
-        onClick={() => {
-          memoriasStore.guardar(memoria, proyecto && { id: proyecto.id, nombre: proyecto.nombre });
-          toast.exito('Cálculo guardado', `${memoria.titulo}${proyecto ? ` · ${proyecto.nombre}` : ''}. Lo encuentras en «Cálculos guardados».`);
-        }}
+        loading={guardando}
+        disabled={guardando}
+        onClick={guardar}
       >
         Guardar cálculo
       </Button>
