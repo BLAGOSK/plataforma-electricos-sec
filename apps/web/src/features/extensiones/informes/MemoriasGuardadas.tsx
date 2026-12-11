@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { FileSpreadsheet, FileText, FolderOpen, Trash2 } from 'lucide-react';
-import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Select, Table, TBody, Td, Th, THead, Tr } from '@/components/ui';
+import { USE_MOCKS } from '@/services/http';
 import { formatFechaHora } from '@/utils/format';
+import { Alert, Badge, Button, Cargando, Card, CardBody, CardHeader, EmptyState, Select, Table, TBody, Td, Th, THead, Tr, useToast } from '@/components/ui';
 import { useContextoInforme } from './contextoInforme';
 import { DatosInformeModal, type AccionInforme } from './DatosInformeModal';
-import { memoriasStore, useMemorias } from './memoriasStore';
+import { memoriasStore, useEstadoMemorias } from './memoriasStore';
 
 type Alcance = 'extension' | 'proyecto' | 'todas';
 
@@ -14,7 +15,9 @@ type Alcance = 'extension' | 'proyecto' | 'todas';
  */
 export function MemoriasGuardadas({ extension }: { extension: string }) {
   const { proyecto } = useContextoInforme();
-  const todas = useMemorias();
+  const { items: todas, cargando, error, migradas } = useEstadoMemorias();
+  const toast = useToast();
+  const [eliminando, setEliminando] = useState(false);
   const [alcance, setAlcance] = useState<Alcance>(proyecto ? 'proyecto' : 'extension');
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
   const [accion, setAccion] = useState<AccionInforme | null>(null);
@@ -39,6 +42,18 @@ export function MemoriasGuardadas({ extension }: { extension: string }) {
     });
   const todasMarcadas = visibles.length > 0 && visibles.every((m) => seleccion.has(m.id));
 
+  const eliminar = async (ids: string[]) => {
+    setEliminando(true);
+    try {
+      await memoriasStore.eliminar(ids);
+      setSeleccion((s) => new Set([...s].filter((id) => !ids.includes(id))));
+    } catch (e) {
+      toast.error('No se pudo eliminar', (e as Error).message);
+    } finally {
+      setEliminando(false);
+    }
+  };
+
   const abrir = (a: AccionInforme, id: string | null = null) => {
     setSoloUna(id);
     setAccion(a);
@@ -48,7 +63,9 @@ export function MemoriasGuardadas({ extension }: { extension: string }) {
     <Card>
       <CardHeader
         title="Cálculos guardados"
-        description="Selecciona uno o varios cálculos (de cualquier herramienta) para generar un informe PDF o un libro Excel con los datos del instalador y del proyecto."
+        description={`Selecciona uno o varios cálculos (de cualquier herramienta) para generar un informe PDF o un libro Excel con los datos del instalador y del proyecto. ${
+          USE_MOCKS ? 'En la demostración se guardan en este navegador.' : 'Se guardan en tu cuenta y los ves desde cualquier equipo.'
+        }`}
         actions={
           visibles.length > 0 && (
             <>
@@ -57,10 +74,9 @@ export function MemoriasGuardadas({ extension }: { extension: string }) {
                   size="sm"
                   variant="ghost"
                   icon={Trash2}
-                  onClick={() => {
-                    memoriasStore.eliminar(elegidas.map((m) => m.id));
-                    setSeleccion(new Set());
-                  }}
+                  loading={eliminando}
+                  disabled={eliminando}
+                  onClick={() => eliminar(elegidas.map((m) => m.id))}
                 >
                   Eliminar ({elegidas.length})
                 </Button>
@@ -76,6 +92,20 @@ export function MemoriasGuardadas({ extension }: { extension: string }) {
         }
       />
       <CardBody className="space-y-4">
+        {migradas > 0 && (
+          <Alert
+            tipo="exito"
+            titulo={`Subimos ${migradas} cálculo${migradas === 1 ? '' : 's'} de este navegador a tu cuenta`}
+            accion={
+              <Button size="sm" variant="ghost" onClick={() => memoriasStore.descartarAvisoMigracion()}>
+                Entendido
+              </Button>
+            }
+          >
+            Ahora los verás al iniciar sesión desde cualquier equipo.
+          </Alert>
+        )}
+        {error && <Alert tipo="error" titulo="No se pudieron cargar los cálculos guardados">{error}</Alert>}
         <Select
           containerClassName="max-w-sm"
           label="Mostrar"
@@ -90,7 +120,9 @@ export function MemoriasGuardadas({ extension }: { extension: string }) {
             { value: 'todas', label: 'Todos los cálculos guardados' },
           ]}
         />
-        {visibles.length === 0 ? (
+        {cargando && todas.length === 0 ? (
+          <Cargando texto="Cargando cálculos guardados…" />
+        ) : visibles.length === 0 ? (
           <EmptyState icon={FolderOpen} titulo="Sin cálculos guardados" descripcion="Calcula y presiona «Guardar cálculo» en los resultados." />
         ) : (
           <Table>
@@ -122,7 +154,10 @@ export function MemoriasGuardadas({ extension }: { extension: string }) {
                   </Td>
                   <Td>
                     <p className="font-medium text-slate-900">{m.memoria.titulo}</p>
-                    <p className="text-xs text-slate-500">{m.memoria.herramienta}</p>
+                    <p className="text-xs text-slate-500">
+                      {m.memoria.herramienta}
+                      {m.versionNormativa && ` · ${m.versionNormativa}`}
+                    </p>
                   </Td>
                   <Td>
                     <div className="flex items-center gap-2">
@@ -135,7 +170,7 @@ export function MemoriasGuardadas({ extension }: { extension: string }) {
                   <Td>
                     <div className="flex justify-end gap-1">
                       <Button size="sm" variant="ghost" icon={FileText} aria-label="Informe de este cálculo" onClick={() => abrir('informe', m.id)} />
-                      <Button size="sm" variant="ghost" icon={Trash2} aria-label="Eliminar cálculo" onClick={() => memoriasStore.eliminar([m.id])} />
+                      <Button size="sm" variant="ghost" icon={Trash2} aria-label="Eliminar cálculo" disabled={eliminando} onClick={() => eliminar([m.id])} />
                     </div>
                   </Td>
                 </Tr>

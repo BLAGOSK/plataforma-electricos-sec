@@ -17,6 +17,8 @@ COPY apps/web apps/web
 # Variables de Vite: se incrustan en el bundle en tiempo de build
 ARG VITE_API_URL=/api
 ENV VITE_API_URL=$VITE_API_URL
+ARG VITE_USE_MOCKS=true
+ENV VITE_USE_MOCKS=$VITE_USE_MOCKS
 
 RUN npm run build -w @electricos/web
 

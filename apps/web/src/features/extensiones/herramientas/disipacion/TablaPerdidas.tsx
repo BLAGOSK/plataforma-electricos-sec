@@ -1,7 +1,7 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { perdidaEquipo } from '@electricos/shared';
 import { Button, Table, TBody, Td, Th, THead, Tr } from '@/components/ui';
-import { idLocal } from '../../utils/useListadoLocal';
+import { idLocal } from '../../utils/useListadoGuardado';
 import { fmt } from '../../utils/numeros';
 import { aEquipo, type FilaPerdida } from './constantes';
 

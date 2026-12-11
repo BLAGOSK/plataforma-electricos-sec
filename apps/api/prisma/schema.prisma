@@ -85,6 +85,12 @@ enum TipoNotificacion {
   ALERTA
 }
 
+enum RolOrganizacion {
+  PROPIETARIO
+  ADMINISTRADOR
+  MIEMBRO
+}
+
 // ─────────────── Usuarios y acceso ───────────────
 
 model User {
@@ -106,6 +112,8 @@ model User {
   motivoRechazo            String?
   estadoActualizadoAt      DateTime?
   preferenciasNotificacion Json?
+  /// Últimos datos del instalador/proyecto/documento usados en los informes (EncabezadoInforme)
+  encabezadoInforme        Json?
   /// Consentimiento de tratamiento de datos personales (Ley 19.628)
   consentimientoAt         DateTime
   consentimientoVersion    String
@@ -122,6 +130,9 @@ model User {
   resetTokens           PasswordResetToken[]
   notificaciones        Notificacion[]
   auditLogs             AuditLog[]
+  membresias            MiembroOrganizacion[]
+  memorias              MemoriaCalculo[]
+  listados              ListadoUsuario[]
 
   @@index([estado, rol])
 }
@@ -276,6 +287,7 @@ model Proyecto {
   updatedAt        DateTime            @updatedAt
   documentos       Documento[]
   requisitos       ProyectoRequisito[]
+  memorias         MemoriaCalculo[]
 
   @@index([propietarioId, estado])
   @@index([tipoTEId])
@@ -439,4 +451,89 @@ model AuditLog {
   @@index([entidad, entidadId])
   @@index([usuarioId])
   @@index([createdAt])
+}
+
+// ─────────────── Organizaciones (empresas con varios usuarios) ───────────────
+
+/// Preparado para cuentas de empresa: hoy cada usuario trabaja de forma individual y
+/// los cálculos quedan sin organización. Una memoria con organizacionId será visible
+/// para todos los miembros de esa organización.
+model Organizacion {
+  id        String                @id @default(uuid())
+  nombre    String
+  /// RUT de la empresa, normalizado "76123456-7"
+  rut       String?               @unique
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+  miembros  MiembroOrganizacion[]
+  memorias  MemoriaCalculo[]
+}
+
+model MiembroOrganizacion {
+  organizacionId String
+  organizacion   Organizacion    @relation(fields: [organizacionId], references: [id], onDelete: Cascade)
+  usuarioId      String
+  usuario        User            @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  rol            RolOrganizacion @default(MIEMBRO)
+  createdAt      DateTime        @default(now())
+
+  @@id([organizacionId, usuarioId])
+  @@index([usuarioId])
+}
+
+// ─────────────── Memorias de cálculo (extensiones) ───────────────
+
+/// Cálculo guardado por un usuario desde una extensión. `datos` es la MemoriaCalculo completa
+/// (packages/shared/src/informes/memoria.ts); los demás campos se copian para listar y filtrar.
+model MemoriaCalculo {
+  id                String        @id @default(uuid())
+  usuarioId         String
+  usuario           User          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  organizacionId    String?
+  organizacion      Organizacion? @relation(fields: [organizacionId], references: [id], onDelete: SetNull)
+  /// Proyecto de la plataforma (cuando el proyecto ya existe en la base de datos)
+  proyectoId        String?
+  proyecto          Proyecto?     @relation(fields: [proyectoId], references: [id], onDelete: SetNull)
+  /// Identificador del proyecto en el cliente cuando aún no existe en la base de datos
+  proyectoRef       String?
+  proyectoNombre    String?
+  /// conductores | disipacion-termica | caida-tension | cortocircuito | alumbrado
+  extension         String
+  herramienta       String
+  titulo            String
+  resumen           String
+  cumple            Boolean?
+  /// Pliegos y normas aplicados (p. ej. "RIC N°04")
+  normativa         String[]
+  /// Edición de la normativa con que se calculó (p. ej. "RIC-2020")
+  versionNormativa  String
+  /// Versión de la plataforma que generó el cálculo
+  versionPlataforma String
+  datos             Json
+  /// Id que tenía en el navegador antes de subirse a la cuenta (evita duplicados al migrar)
+  idLocal           String?
+  /// Fecha en que se calculó (puede ser anterior a createdAt si se migró desde el navegador)
+  calculadoAt       DateTime      @default(now())
+  eliminadoAt       DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  @@unique([usuarioId, idLocal])
+  @@index([usuarioId, eliminadoAt, calculadoAt])
+  @@index([usuarioId, extension])
+  @@index([proyectoId])
+  @@index([organizacionId])
+}
+
+/// Listados de trabajo de las extensiones (circuitos de la calculadora de conductores, tableros
+/// de disipación…), uno por usuario y clave. Se guardan completos como JSON.
+model ListadoUsuario {
+  usuarioId String
+  usuario   User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  /// p. ej. "conductores:circuitos:v1"
+  clave     String
+  datos     Json
+  updatedAt DateTime @updatedAt
+
+  @@id([usuarioId, clave])
 }

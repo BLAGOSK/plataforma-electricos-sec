@@ -19,6 +19,10 @@ Frontend completo con datos simulados: autenticación por rol, proyectos con con
 
 ## Fase 3 — Autenticación real
 
+> ✅ Adelantado: registro, login, contraseñas argon2id, JWT + refresh rotativo en cookie `HttpOnly`,
+> autorización por rol, límite de intentos por IP, validación de cuentas por el admin y cálculos
+> guardados por usuario (ver `docs/backend/cuentas-y-calculos.md`).
+
 - Registro con verificación de correo y recuperación de contraseña.
 - Contraseñas con hash (Argon2/bcrypt); sesiones con JWT de corta duración + refresh token en cookie `HttpOnly`.
 - Autorización por rol en la API (eléctrico, admin; evaluar rol "asesor").

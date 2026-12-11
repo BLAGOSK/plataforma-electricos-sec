@@ -2,35 +2,18 @@ import type { EncabezadoInforme } from '@electricos/shared';
 import type { ProyectoResumen } from '@/types/proyecto';
 import type { Usuario } from '@/types/usuario';
 
-const CLAVE = 'electricos:encabezado-informe:v1';
-
 function hoy(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function leerGuardado(): Partial<EncabezadoInforme> {
-  try {
-    return JSON.parse(localStorage.getItem(CLAVE) ?? '{}') as Partial<EncabezadoInforme>;
-  } catch {
-    return {};
-  }
-}
-
-export function guardarEncabezado(e: EncabezadoInforme) {
-  try {
-    localStorage.setItem(CLAVE, JSON.stringify(e));
-  } catch {
-    /* sin persistencia */
-  }
-}
-
 /**
- * Datos del informe: el instalador sale de la sesión (y de lo último que se editó), el proyecto
- * del proyecto asociado a la herramienta; si no hay, de lo último que se usó.
+ * Datos del informe: el instalador sale de la sesión (y de lo último que se editó, `guardado`,
+ * que memoriasService recuerda en la cuenta), el proyecto del proyecto asociado a la
+ * herramienta; si no hay, de lo último que se usó.
  */
-export function encabezadoInicial(usuario: Usuario, proyecto?: ProyectoResumen): EncabezadoInforme {
-  const g = leerGuardado();
+export function encabezadoInicial(usuario: Usuario, proyecto: ProyectoResumen | undefined, guardado: Partial<EncabezadoInforme> | null): EncabezadoInforme {
+  const g = guardado ?? {};
   const gi = g.instalador;
   const gp = g.proyecto;
   return {

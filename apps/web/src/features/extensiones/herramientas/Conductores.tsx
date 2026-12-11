@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { ArrowLeftRight, Calculator, FolderOpen, ListChecks } from 'lucide-react';
-import { Badge, Tabs, useToast } from '@/components/ui';
+import { Alert, Badge, Tabs, useToast } from '@/components/ui';
 import { MemoriasGuardadas } from '../informes/MemoriasGuardadas';
 import { useMemorias } from '../informes/memoriasStore';
-import { idLocal, useListadoLocal } from '../utils/useListadoLocal';
+import { idLocal, useListadoGuardado } from '../utils/useListadoGuardado';
 import { CalculadoraConductores } from './conductores/CalculadoraConductores';
 import { CLAVE_LISTADO_CIRCUITOS, type CircuitoGuardado } from './conductores/constantes';
 import { ConversorAwg } from './conductores/ConversorAwg';
@@ -16,7 +16,7 @@ export function Conductores({ proyectoNombre }: { proyectoNombre?: string }) {
   const toast = useToast();
   const [pestana, setPestana] = useState<Pestana>('calculadora');
   const guardados = useMemorias('conductores').length;
-  const listado = useListadoLocal<CircuitoGuardado>(CLAVE_LISTADO_CIRCUITOS);
+  const listado = useListadoGuardado<CircuitoGuardado>(CLAVE_LISTADO_CIRCUITOS);
 
   return (
     <div className="space-y-6">
@@ -35,6 +35,7 @@ export function Conductores({ proyectoNombre }: { proyectoNombre?: string }) {
           { value: 'awg', label: 'mm² ↔ AWG', icon: ArrowLeftRight },
         ]}
       />
+      {listado.error && <Alert tipo="error">{listado.error}</Alert>}
       {/* La calculadora se mantiene montada para no perder los datos al cambiar de pestaña */}
       <div hidden={pestana !== 'calculadora'}>
         <CalculadoraConductores

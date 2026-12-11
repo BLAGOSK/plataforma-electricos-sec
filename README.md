@@ -46,6 +46,12 @@ API y web también en contenedores: `docker compose --profile apps up -d --build
 
 > MinIO dejó de publicar imágenes oficiales en Docker Hub; el entorno de desarrollo usa la build comunitaria `pgsty/minio`. En producción se recomienda un servicio S3 gestionado (AWS S3, Cloudflare R2, etc.).
 
+### Cuentas reales y cálculos en el servidor
+
+Con `VITE_USE_MOCKS=false` en `apps/web/.env`, el inicio de sesión, el registro, la validación de
+usuarios y los cálculos guardados de las extensiones usan la API: cada usuario ve sus cálculos desde
+cualquier equipo. Detalle en [docs/backend/cuentas-y-calculos.md](docs/backend/cuentas-y-calculos.md).
+
 ## Usuarios demo
 
 **Frontend (mientras los módulos no estén conectados a la API):** en la pantalla de inicio de sesión hay **accesos rápidos** que completan las credenciales. Contraseña de todas las cuentas: `demo1234`.

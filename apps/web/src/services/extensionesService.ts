@@ -1,6 +1,7 @@
 import { db, guardarDb, nuevoId } from '@/mocks/db';
 import type { Extension, ExtensionConEstado, ExtensionSlug, SolicitudExtension } from '@/types/extension';
 import { emitirCambio } from './eventos';
+import { USE_MOCKS } from './http';
 import { clonar, delay, ServiceError } from './mockDelay';
 import { notificacionesService } from './notificacionesService';
 
@@ -12,6 +13,10 @@ function ultimaSolicitud(usuarioId: string, extensionId: string): SolicitudExten
 }
 
 function conEstado(usuarioId: string): ExtensionConEstado[] {
+  // Con la API las cuentas son reales pero las solicitudes de extensiones aún viven en la base
+  // simulada de cada navegador: mientras se migra ese módulo, las extensiones quedan habilitadas
+  // para toda cuenta aprobada, así funcionan igual desde cualquier equipo.
+  if (!USE_MOCKS) return db.extensiones.map((e) => ({ ...e, estado: 'activa' as const, solicitud: undefined }));
   return db.extensiones.map((e) => {
     const solicitud = ultimaSolicitud(usuarioId, e.id);
     return { ...e, estado: solicitud?.estado ?? 'no_solicitada', solicitud };

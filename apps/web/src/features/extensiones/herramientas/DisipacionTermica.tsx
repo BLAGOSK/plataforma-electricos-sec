@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { BookOpen, Calculator, FolderOpen, ListChecks } from 'lucide-react';
-import { Badge, Tabs, useToast } from '@/components/ui';
+import { Alert, Badge, Tabs, useToast } from '@/components/ui';
 import { MemoriasGuardadas } from '../informes/MemoriasGuardadas';
 import { useMemorias } from '../informes/memoriasStore';
-import { idLocal, useListadoLocal } from '../utils/useListadoLocal';
+import { idLocal, useListadoGuardado } from '../utils/useListadoGuardado';
 import { CalculadoraTablero } from './disipacion/CalculadoraTablero';
 import { CLAVE_LISTADO_TABLEROS, type TableroGuardado } from './disipacion/constantes';
 import { FundamentoNormativo } from './disipacion/FundamentoNormativo';
@@ -16,7 +16,7 @@ export function DisipacionTermica({ proyectoNombre }: { proyectoNombre?: string 
   const toast = useToast();
   const [pestana, setPestana] = useState<Pestana>('calculadora');
   const guardados = useMemorias('disipacion-termica').length;
-  const listado = useListadoLocal<TableroGuardado>(CLAVE_LISTADO_TABLEROS);
+  const listado = useListadoGuardado<TableroGuardado>(CLAVE_LISTADO_TABLEROS);
 
   return (
     <div className="space-y-6">
@@ -35,6 +35,7 @@ export function DisipacionTermica({ proyectoNombre }: { proyectoNombre?: string 
           { value: 'fundamento', label: 'Fundamento normativo', icon: BookOpen },
         ]}
       />
+      {listado.error && <Alert tipo="error">{listado.error}</Alert>}
       <div hidden={pestana !== 'calculadora'}>
         <CalculadoraTablero
           proyectoNombre={proyectoNombre}

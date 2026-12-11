@@ -3,7 +3,9 @@ import type { EstadoProyecto } from '@/types/proyecto';
 import type { SolicitudExtension } from '@/types/extension';
 import type { EstadoUsuario, Rol, Usuario } from '@/types/usuario';
 import { coincide } from '@/utils/texto';
+import { estadoApi, rolApi, usuarioDesdeApi, type UsuarioApi } from './api/usuarios';
 import { emitirCambio } from './eventos';
+import { http, USE_MOCKS } from './http';
 import { clonar, delay, ServiceError } from './mockDelay';
 import { notificacionesService } from './notificacionesService';
 
@@ -95,6 +97,13 @@ export const adminService = {
   // ---- Usuarios ----
 
   async listarUsuarios(filtros: FiltrosUsuarios = {}): Promise<Usuario[]> {
+    if (!USE_MOCKS) {
+      const q = new URLSearchParams();
+      if (filtros.q) q.set('q', filtros.q);
+      if (filtros.estado) q.set('estado', estadoApi(filtros.estado));
+      if (filtros.rol) q.set('rol', rolApi(filtros.rol));
+      return (await http<UsuarioApi[]>(`/admin/usuarios?${q}`)).map(usuarioDesdeApi);
+    }
     await delay(200);
     return clonar(
       db.usuarios
@@ -106,6 +115,10 @@ export const adminService = {
   },
 
   async contarUsuariosPorEstado(): Promise<Record<EstadoUsuario, number>> {
+    if (!USE_MOCKS) {
+      const c = await http<Record<UsuarioApi['estado'], number>>('/admin/usuarios/conteo');
+      return { pendiente: c.PENDIENTE, aprobado: c.APROBADO, rechazado: c.RECHAZADO, suspendido: c.SUSPENDIDO };
+    }
     await delay(80);
     const r: Record<EstadoUsuario, number> = { pendiente: 0, aprobado: 0, rechazado: 0, suspendido: 0 };
     db.usuarios.forEach((u) => r[u.estado]++);
@@ -113,11 +126,20 @@ export const adminService = {
   },
 
   async obtenerUsuario(id: string): Promise<Usuario> {
+    if (!USE_MOCKS) return usuarioDesdeApi(await http<UsuarioApi>(`/admin/usuarios/${encodeURIComponent(id)}`));
     await delay(150);
     return clonar(usuarioPorId(id));
   },
 
   async cambiarEstadoUsuario(id: string, estado: EstadoUsuario, motivo?: string): Promise<Usuario> {
+    if (!USE_MOCKS) {
+      const u = await http<UsuarioApi>(`/admin/usuarios/${encodeURIComponent(id)}/estado`, {
+        method: 'PATCH',
+        body: JSON.stringify({ estado: estadoApi(estado), motivo: motivo?.trim() || undefined }),
+      });
+      emitirCambio('usuarios');
+      return usuarioDesdeApi(u);
+    }
     await delay(400);
     const u = usuarioPorId(id);
     if (u.rol === 'admin') throw new ServiceError('No se puede cambiar el estado de un administrador');

@@ -30,8 +30,22 @@ export interface MemoriaCalculo {
   cumple: boolean | null;
   /** Normas y pliegos aplicados. */
   normativa: string[];
+  /** Edición de la normativa con que se calculó (por defecto, NORMATIVA_VIGENTE.codigo). */
+  versionNormativa?: string;
   bloques: BloqueInforme[];
 }
+
+/**
+ * Edición de la normativa que implementan hoy las extensiones. Cada cálculo guardado la registra
+ * para saber con qué reglas se hizo si los pliegos cambian. Actualizar al adoptar una nueva edición.
+ */
+export const NORMATIVA_VIGENTE = {
+  codigo: 'RIC-2020',
+  descripcion: 'Pliegos técnicos normativos RIC (D.S. N°8/2019 del Ministerio de Energía, vigentes desde 2020)',
+} as const;
+
+/** Máximo de cálculos por envío al subir los guardados en el navegador a la cuenta. */
+export const MAX_MEMORIAS_IMPORTACION = 200;
 
 export interface DatosInstalador {
   nombre: string;

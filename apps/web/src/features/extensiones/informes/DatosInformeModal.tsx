@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { FileSpreadsheet, FileText } from 'lucide-react';
 import type { DatosDocumento, DatosInstalador, DatosProyectoInforme, EncabezadoInforme, MemoriaCalculo } from '@electricos/shared';
 import { useUsuario } from '@/features/auth/context/AuthContext';
-import { Button, Input, Modal, Textarea, useToast } from '@/components/ui';
+import { useAsync } from '@/hooks/useAsync';
+import { memoriasService } from '@/services/memoriasService';
+import { Button, Cargando, Input, Modal, Textarea, useToast } from '@/components/ui';
 import { useContextoInforme } from './contextoInforme';
 import { abrirInforme, descargarExcel } from './descargas';
-import { encabezadoInicial, guardarEncabezado } from './encabezado';
+import { encabezadoInicial } from './encabezado';
 
 export type AccionInforme = 'informe' | 'excel';
 
@@ -20,21 +22,36 @@ interface Props {
 /** Datos del instalador, proyecto y documento para el informe o el Excel. */
 export function DatosInformeModal({ abierto, onClose, memorias, accion }: Props) {
   if (!abierto) return null;
-  return <Contenido onClose={onClose} memorias={memorias} accion={accion} />;
+  return <CargarDatos onClose={onClose} memorias={memorias} accion={accion} />;
 }
 
-function Contenido({ onClose, memorias, accion }: Omit<Props, 'abierto'>) {
+/** Trae los últimos datos del instalador recordados en la cuenta antes de mostrar el formulario. */
+function CargarDatos(props: Omit<Props, 'abierto'>) {
+  // Si no se pueden leer (sin conexión), el formulario parte con los datos de la sesión
+  const { data, loading } = useAsync(() => memoriasService.obtenerEncabezado().catch(() => null), []);
+  if (loading) {
+    return (
+      <Modal abierto onClose={props.onClose} size="xl" titulo="Datos del informe">
+        <Cargando />
+      </Modal>
+    );
+  }
+  return <Contenido {...props} guardado={data ?? null} />;
+}
+
+function Contenido({ onClose, memorias, accion, guardado }: Omit<Props, 'abierto'> & { guardado: Partial<EncabezadoInforme> | null }) {
   const usuario = useUsuario();
   const { proyecto } = useContextoInforme();
   const toast = useToast();
-  const [e, setE] = useState<EncabezadoInforme>(() => encabezadoInicial(usuario, proyecto));
+  const [e, setE] = useState<EncabezadoInforme>(() => encabezadoInicial(usuario, proyecto, guardado));
 
   const setI = (k: keyof DatosInstalador) => (ev: { target: { value: string } }) => setE((p) => ({ ...p, instalador: { ...p.instalador, [k]: ev.target.value } }));
   const setP = (k: keyof DatosProyectoInforme) => (ev: { target: { value: string } }) => setE((p) => ({ ...p, proyecto: { ...p.proyecto, [k]: ev.target.value } }));
   const setD = (k: keyof DatosDocumento) => (ev: { target: { value: string } }) => setE((p) => ({ ...p, documento: { ...p.documento, [k]: ev.target.value } }));
 
   const ejecutar = (a: AccionInforme) => {
-    guardarEncabezado(e);
+    // Se recuerdan para el próximo informe; un fallo al guardar no impide generar el documento
+    void memoriasService.guardarEncabezado(e).catch(() => undefined);
     if (a === 'excel') {
       descargarExcel(memorias, e);
       toast.exito('Excel generado', `${memorias.length} cálculo${memorias.length === 1 ? '' : 's'} en el libro.`);

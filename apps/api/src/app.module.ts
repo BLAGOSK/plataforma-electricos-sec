@@ -1,10 +1,28 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ConfigModule } from './config/config.module';
+import { AdminModule } from './modules/admin/admin.module';
+import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
+import { MemoriasModule } from './modules/memorias/memorias.module';
+import { UsuariosModule } from './modules/usuarios/usuarios.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { StorageModule } from './storage/storage.module';
 
 @Module({
-  imports: [ConfigModule, PrismaModule, StorageModule, HealthModule],
+  imports: [
+    ConfigModule,
+    PrismaModule,
+    StorageModule,
+    // Límite general por IP; los endpoints de autenticación tienen límites más estrictos (@Throttle).
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
+    HealthModule,
+    AuthModule,
+    UsuariosModule,
+    AdminModule,
+    MemoriasModule,
+  ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
