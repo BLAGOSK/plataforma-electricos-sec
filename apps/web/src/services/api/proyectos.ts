@@ -54,6 +54,8 @@ export interface ProyectoApi {
   codigo: string;
   propietarioId: string;
   propietarioNombre: string;
+  organizacion: { id: string; nombre: string } | null;
+  puedoGestionar: boolean;
   nombre: string;
   descripcion: string | null;
   cliente: { nombre: string; rut: string | null; email: string | null; telefono: string | null };
@@ -92,6 +94,8 @@ export function proyectoDesdeApi(p: ProyectoApi): ProyectoResumen {
     folioSec: p.folioSec ?? undefined,
     fechaDeclaracion: p.fechaDeclaracion ?? undefined,
     checklistApoyo: p.requisitosCumplidos,
+    organizacion: p.organizacion,
+    puedoGestionar: p.puedoGestionar,
     tipoTECodigo: p.tipoTE.codigo,
     tipoTENombre: p.tipoTE.nombre,
     responsableNombre: p.propietarioNombre,

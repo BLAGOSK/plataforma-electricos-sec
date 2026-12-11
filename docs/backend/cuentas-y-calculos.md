@@ -234,6 +234,24 @@ los **videos con material descargable**, las **solicitudes de extensiones**, la 
 | `GET /api/admin/solicitudes-extensiones` · `POST …/:id/resolver` | Revisión (`decision: APROBADA \| RECHAZADA`, `motivo`). |
 | `GET /api/admin/metricas` | Panel de administración. |
 
+## Proyectos compartidos con la empresa
+
+| Endpoint | Descripción |
+|---|---|
+| `PUT /api/proyectos/:id/empresa` | `{ organizacionId }` comparte con una empresa; `null` deja de compartir. |
+| `GET /api/proyectos?ambito=mios\|empresa` | Filtra los creados por mí o los de otras personas compartidos con mis empresas. |
+
+- Un proyecto compartido lo ven **todos los miembros** de la empresa, que colaboran: suben documentos
+  y revisiones, marcan el checklist y cambian el estado.
+- **Gestionar** (compartir, dejar de compartir, eliminar): el propietario del proyecto, un
+  administrador o propietario de la empresa, o el administrador de la plataforma (`puedoGestionar`).
+- Solo se comparte con una empresa de la que son miembros quien comparte **y** el propietario. Si el
+  propietario sale de la empresa, sus proyectos dejan de estar compartidos (no se borran); si la
+  empresa se elimina, vuelven a ser solo de su propietario.
+- Avisos (en la plataforma y por correo según la preferencia «Proyectos»): proyecto compartido (a los
+  miembros), cambio de estado (a todos los participantes salvo quien lo hizo) y documento o revisión
+  subidos por otro miembro (al propietario).
+
 ## Pendiente
 
 - Ingreso con Google/Microsoft (OAuth).

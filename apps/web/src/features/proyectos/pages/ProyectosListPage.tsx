@@ -4,6 +4,7 @@ import { FolderKanban, FolderOpen, MapPin, Plus, Search, X, Zap } from 'lucide-r
 import { useUsuario } from '@/features/auth/context/AuthContext';
 import { useAsync } from '@/hooks/useAsync';
 import { useDebounce } from '@/hooks/useDebounce';
+import { empresasService } from '@/services/empresasService';
 import { proyectosService } from '@/services/proyectosService';
 import { tiposTEService } from '@/services/tiposTEService';
 import { useVersion } from '@/services/eventos';
@@ -14,6 +15,7 @@ import { formatFecha, formatNumero } from '@/utils/format';
 import { PageHeader } from '@/components/PageHeader';
 import { StatusBadge } from '@/components/StatusBadge';
 import { Button, ButtonLink, Card, Cargando, EmptyState, Select, Table, TBody, Td, Th, THead, Tr } from '@/components/ui';
+import { EmpresaEtiqueta } from '../components/EmpresaEtiqueta';
 import { ProgresoDocumental } from '../components/ProgresoDocumental';
 import { TipoTEBadge } from '../components/TipoTEBadge';
 
@@ -25,6 +27,7 @@ export function ProyectosListPage() {
 
   const tipoTEId = params.get('tipo') ?? '';
   const estado = (params.get('estado') ?? '') as EstadoProyecto | '';
+  const ambito = (params.get('ambito') ?? '') as '' | 'mios' | 'empresa';
   const [busqueda, setBusqueda] = useState(params.get('q') ?? '');
   const q = useDebounce(busqueda, 250);
 
@@ -38,12 +41,12 @@ export function ProyectosListPage() {
   const { data: tipos = [] } = useAsync(() => tiposTEService.listar(), [version]);
   const { data: conteo } = useAsync(() => proyectosService.contarPorEstado(usuario), [usuario, version]);
   const { data: proyectos, loading } = useAsync(
-    () => proyectosService.listar(usuario, { q, tipoTEId: tipoTEId || undefined, estado: estado || undefined }),
-    [usuario, q, tipoTEId, estado, version],
+    () => proyectosService.listar(usuario, { q, tipoTEId: tipoTEId || undefined, estado: estado || undefined, ambito: ambito || undefined }),
+    [usuario, q, tipoTEId, estado, ambito, version],
   );
 
   const total = conteo ? Object.values(conteo).reduce((a, b) => a + b, 0) : 0;
-  const hayFiltros = !!(q || tipoTEId || estado);
+  const hayFiltros = !!(q || tipoTEId || estado || ambito);
   const esAdmin = usuario.rol === 'admin';
 
   return (
@@ -104,6 +107,19 @@ export function ProyectosListPage() {
             opciones={tipos.map((t) => ({ value: t.id, label: `${t.codigo} — ${t.nombre}` }))}
             aria-label="Filtrar por tipo TE"
           />
+          {empresasService.disponible && !esAdmin && (
+            <Select
+              containerClassName="sm:w-52"
+              value={ambito}
+              onChange={(e) => actualizarParam('ambito', e.target.value)}
+              placeholder="Todos los proyectos"
+              opciones={[
+                { value: 'mios', label: 'Creados por mí' },
+                { value: 'empresa', label: 'De mi empresa' },
+              ]}
+              aria-label="Filtrar por propietario"
+            />
+          )}
           {hayFiltros && (
             <Button
               variant="ghost"
@@ -150,8 +166,9 @@ export function ProyectosListPage() {
                         <p className="truncate font-medium text-slate-900">{p.nombre}</p>
                         <p className="text-xs text-slate-500">
                           {p.codigo}
-                          {esAdmin && ` · ${p.responsableNombre}`}
+                          {(esAdmin || p.usuarioId !== usuario.id) && ` · ${p.responsableNombre}`}
                         </p>
+                        {p.organizacion && <EmpresaEtiqueta nombre={p.organizacion.nombre} />}
                       </Td>
                       <Td>
                         <TipoTEBadge codigo={p.tipoTECodigo} nombre={p.tipoTENombre} />
@@ -182,7 +199,11 @@ export function ProyectosListPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <p className="font-medium text-slate-900">{p.nombre}</p>
-                        <p className="text-xs text-slate-500">{p.codigo}</p>
+                        <p className="text-xs text-slate-500">
+                          {p.codigo}
+                          {(esAdmin || p.usuarioId !== usuario.id) && ` · ${p.responsableNombre}`}
+                        </p>
+                        {p.organizacion && <EmpresaEtiqueta nombre={p.organizacion.nombre} />}
                       </div>
                       <StatusBadge dominio="proyecto" estado={p.estado} />
                     </div>

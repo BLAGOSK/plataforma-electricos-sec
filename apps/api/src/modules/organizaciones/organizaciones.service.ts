@@ -161,7 +161,11 @@ export class OrganizacionesService {
       if (rol !== 'PROPIETARIO' && NIVEL[objetivo.rol] >= NIVEL[rol]) throw new ForbiddenException('Solo un propietario puede quitar administradores y propietarios');
     }
     if (objetivo.rol === 'PROPIETARIO') await this.exigirOtroPropietario(id, objetivoId);
-    await this.prisma.miembroOrganizacion.delete({ where: { organizacionId_usuarioId: { organizacionId: id, usuarioId: objetivoId } } });
+    await this.prisma.$transaction([
+      this.prisma.miembroOrganizacion.delete({ where: { organizacionId_usuarioId: { organizacionId: id, usuarioId: objetivoId } } }),
+      // Sus proyectos dejan de estar compartidos con la empresa (no se borran)
+      this.prisma.proyecto.updateMany({ where: { organizacionId: id, propietarioId: objetivoId }, data: { organizacionId: null } }),
+    ]);
   }
 
   // ─────────────── Invitaciones recibidas ───────────────
