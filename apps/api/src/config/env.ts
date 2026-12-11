@@ -60,6 +60,17 @@ export const envSchema = z.object({
   SMTP_SECURE: booleano.default('false'),
   MAIL_FROM: z.string().default('Plataforma Eléctricos SEC <no-responder@electricos-sec.local>'),
 
+  /** URL pública de la API (redirecciones de Google/Microsoft). Por defecto http://localhost:PORT/api. */
+  API_URL_PUBLICA: opcional(z.string().url()),
+  /** Ingreso con Google (OAuth). Ambas vacías = botón oculto. */
+  GOOGLE_CLIENT_ID: opcional(z.string().min(1)),
+  GOOGLE_CLIENT_SECRET: opcional(z.string().min(1)),
+  /** Ingreso con Microsoft (Entra ID). Ambas vacías = botón oculto. */
+  MICROSOFT_CLIENT_ID: opcional(z.string().min(1)),
+  MICROSOFT_CLIENT_SECRET: opcional(z.string().min(1)),
+  /** common = cuentas personales y de cualquier organización; o el id de un tenant. */
+  MICROSOFT_TENANT: z.string().default('common'),
+
   /** Monitoreo de errores (Sentry o compatible). Vacío = desactivado. */
   SENTRY_DSN: opcional(z.string().url()),
   /** Nombre del entorno en el monitoreo (produccion, staging…). Por defecto NODE_ENV. */

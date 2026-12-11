@@ -40,9 +40,22 @@ export interface RegistroPayload {
   nombre: string;
   rut: string;
   email: string;
+  /** Vacía solo al registrarse con Google/Microsoft (`oauthToken`) */
   password: string;
   licencia: LicenciaSec;
   certificado: File;
+  /** Token de registro con cuenta externa (llega en /registro?oauth=…) */
+  oauthToken?: string;
+}
+
+export type ProveedorOAuth = 'google' | 'microsoft';
+
+/** Datos de la cuenta de Google/Microsoft para completar el registro. */
+export interface DatosRegistroOAuth {
+  proveedor: ProveedorOAuth;
+  email: string;
+  nombre: string;
+  verificado: boolean;
 }
 
 export interface PerfilPayload {

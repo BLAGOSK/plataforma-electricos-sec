@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { HardHat, LogIn, Mail, ShieldCheck, Hourglass } from 'lucide-react';
 import { Alert, Button, Input } from '@/components/ui';
 import { PASSWORD_DEMO, usuariosDemo } from '@/mocks/usuarios';
 import { USE_MOCKS } from '@/services/http';
 import { cn } from '@/utils/cn';
+import { BotonesOAuth } from '../components/BotonesOAuth';
 import { useAuth } from '../context/AuthContext';
 
 const iconosDemo = [HardHat, ShieldCheck, Hourglass];
@@ -17,7 +18,9 @@ export function LoginPage() {
 
   const [identificador, setIdentificador] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [params] = useSearchParams();
+  // Error del ingreso con Google/Microsoft (la API redirige aquí con ?error_oauth=…)
+  const [error, setError] = useState<string | null>(() => params.get('error_oauth'));
   const [enviando, setEnviando] = useState(false);
 
   const onSubmit = async (e: FormEvent) => {
@@ -41,6 +44,8 @@ export function LoginPage() {
     <div>
       <h1 className="text-2xl font-bold tracking-tight text-slate-900">Iniciar sesión</h1>
       <p className="mt-1 text-sm text-slate-500">Ingresa con tu RUT o correo electrónico.</p>
+
+      <BotonesOAuth />
 
       {/* Selector de rol de la demo (solo con datos simulados: con la API las cuentas son reales) */}
       {USE_MOCKS && (

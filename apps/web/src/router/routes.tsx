@@ -6,6 +6,7 @@ import { RouteError } from '@/components/RouteError';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { PendienteValidacionPage } from '@/features/auth/pages/PendienteValidacionPage';
 import { RecuperarPasswordPage } from '@/features/auth/pages/RecuperarPasswordPage';
+import { OAuthCompletarPage } from '@/features/auth/pages/OAuthCompletarPage';
 import { RegistroPage } from '@/features/auth/pages/RegistroPage';
 import { RestablecerPasswordPage } from '@/features/auth/pages/RestablecerPasswordPage';
 import { VerificarCorreoPage } from '@/features/auth/pages/VerificarCorreoPage';
@@ -234,6 +235,7 @@ export const router = createBrowserRouter([
               { path: '/login', element: <LoginPage /> },
               { path: '/registro', element: <RegistroPage /> },
               { path: '/recuperar', element: <RecuperarPasswordPage /> },
+              { path: '/oauth/completar', element: <OAuthCompletarPage /> },
             ],
           },
         ],
