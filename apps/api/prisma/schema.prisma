@@ -693,6 +693,8 @@ model Reunion {
   direccion          String?
   estado             EstadoReunion @default(AGENDADA)
   canceladaPorAsesor Boolean       @default(false)
+  /// Recordatorio por correo enviado (24 h antes)
+  recordatorioAt     DateTime?
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
   resena             Resena?

@@ -17,6 +17,7 @@ import { CorreoCuentaService } from '../auth/correo-cuenta.service';
 import { JwtGuard } from '../auth/jwt.guard';
 import { UsuarioActual, type UsuarioToken } from '../auth/usuario-actual.decorator';
 import { CON_CERTIFICADO, usuarioDto } from '../auth/usuario.dto';
+import { leerPreferencias, preferenciasSchema } from '../notificaciones/preferencias';
 
 const opcional = (max: number) =>
   z
@@ -37,24 +38,6 @@ const passwordCambioSchema = z.object({
   actual: z.string().min(1, 'Ingresa tu contraseña actual').max(128),
   nueva: passwordSchema,
 });
-
-const preferenciasSchema = z.object({
-  emailProyectos: z.boolean(),
-  emailAsesorias: z.boolean(),
-  emailExtensiones: z.boolean(),
-  emailNovedades: z.boolean(),
-  appMensajes: z.boolean(),
-  appRecordatorios: z.boolean(),
-});
-
-const PREFERENCIAS_DEFECTO: z.infer<typeof preferenciasSchema> = {
-  emailProyectos: true,
-  emailAsesorias: true,
-  emailExtensiones: true,
-  emailNovedades: false,
-  appMensajes: true,
-  appRecordatorios: true,
-};
 
 const campo = z.string().max(300).default('');
 /** Datos del instalador, proyecto y documento que se recuerdan para los próximos informes. */
@@ -133,7 +116,7 @@ export class UsuariosController {
   @ApiOperation({ summary: 'Preferencias de notificación' })
   async preferencias(@UsuarioActual() u: UsuarioToken) {
     const { preferenciasNotificacion } = await this.prisma.user.findUniqueOrThrow({ where: { id: u.id }, select: { preferenciasNotificacion: true } });
-    return { ...PREFERENCIAS_DEFECTO, ...((preferenciasNotificacion as object | null) ?? {}) };
+    return leerPreferencias(preferenciasNotificacion);
   }
 
   @Put('preferencias')

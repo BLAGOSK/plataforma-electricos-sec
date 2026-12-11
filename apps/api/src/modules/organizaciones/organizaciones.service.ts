@@ -1,7 +1,9 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { normalizarRut } from '@electricos/shared';
 import type { RolOrganizacion } from '@prisma/client';
+import { correoInvitacionSinCuenta } from '../../mail/plantillas';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AvisosService } from '../notificaciones/avisos.service';
 import type { InvitacionDto, OrganizacionDto } from './organizaciones.schemas';
 
 /** Jerarquía de roles: un usuario solo gestiona a quienes tienen un rol menor que el suyo. */
@@ -17,7 +19,10 @@ const DIAS_INVITACION = 14;
  */
 @Injectable()
 export class OrganizacionesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly avisos: AvisosService,
+  ) {}
 
   async listar(usuarioId: string) {
     const membresias = await this.prisma.miembroOrganizacion.findMany({
@@ -109,19 +114,22 @@ export class OrganizacionesService {
       where: { organizacionId_email: { organizacionId: id, email: d.email } },
       create: { organizacionId: id, email: d.email, rol: d.rol, invitadoPorId: usuarioId, expiresAt },
       update: { rol: d.rol, invitadoPorId: usuarioId, expiresAt },
-      include: { organizacion: { select: { nombre: true } } },
+      include: { organizacion: { select: { nombre: true } }, invitadoPor: { select: { nombreCompleto: true } } },
     });
     const invitado = await this.prisma.user.findUnique({ where: { email: d.email }, select: { id: true } });
+    const quien = inv.invitadoPor?.nombreCompleto ?? 'Un miembro';
     if (invitado) {
-      await this.prisma.notificacion.create({
-        data: {
-          usuarioId: invitado.id,
-          tipo: 'INFO',
-          titulo: 'Te invitaron a una empresa',
-          mensaje: `Te invitaron a unirte a «${inv.organizacion.nombre}».`,
-          enlace: '/empresas',
-        },
-      });
+      const aviso = {
+        usuarioId: invitado.id,
+        titulo: 'Te invitaron a una empresa',
+        mensaje: `${quien} te invitó a unirte a «${inv.organizacion.nombre}». Acepta la invitación en la sección Empresas.`,
+        enlace: '/empresas',
+      };
+      await this.prisma.notificacion.create({ data: { ...aviso, tipo: 'INFO' } });
+      this.avisos.avisar(aviso, 'cuenta');
+    } else {
+      const registro = this.avisos.url(`/registro?email=${encodeURIComponent(d.email)}`);
+      this.avisos.enviarA(d.email, correoInvitacionSinCuenta(inv.organizacion.nombre, quien, registro, DIAS_INVITACION));
     }
     return { id: inv.id, email: inv.email, rol: inv.rol, expiraEn: inv.expiresAt.toISOString(), usuarioRegistrado: !!invitado };
   }

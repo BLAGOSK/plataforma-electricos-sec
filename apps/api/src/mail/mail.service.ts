@@ -27,7 +27,14 @@ export class MailService implements OnModuleInit {
   /** Envía el correo y devuelve si el servidor SMTP lo aceptó. */
   async enviar(para: string, correo: Correo): Promise<boolean> {
     try {
-      await this.transporte.sendMail({ from: this.env.MAIL_FROM, to: para, subject: correo.asunto, html: correo.html, text: correo.texto });
+      await this.transporte.sendMail({
+        from: this.env.MAIL_FROM,
+        to: para,
+        subject: correo.asunto,
+        html: correo.html,
+        text: correo.texto,
+        attachments: correo.adjuntos?.map((a) => ({ filename: a.nombre, content: a.contenido, contentType: a.tipo })),
+      });
       return true;
     } catch (e) {
       this.logger.error(`No se pudo enviar "${correo.asunto}": ${(e as Error).message}`);

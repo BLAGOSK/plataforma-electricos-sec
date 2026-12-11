@@ -9,11 +9,11 @@ import { Button, Card, CardBody, CardFooter, CardHeader, Cargando, Switch, useTo
 const grupos: Array<{ titulo: string; descripcion: string; items: Array<{ clave: keyof PreferenciasNotificacion; label: string; descripcion: string }> }> = [
   {
     titulo: 'Correo electrónico',
-    descripcion: 'Se enviarán a tu correo registrado.',
+    descripcion: 'Se enviarán a tu correo registrado. Los avisos de tu cuenta (aprobación, invitaciones a empresas y seguridad) llegan siempre.',
     items: [
       { clave: 'emailProyectos', label: 'Proyectos', descripcion: 'Cambios de estado y recordatorios de documentación pendiente.' },
-      { clave: 'emailAsesorias', label: 'Asesorías', descripcion: 'Confirmaciones de reuniones y respuestas de asesores.' },
-      { clave: 'emailExtensiones', label: 'Extensiones', descripcion: 'Resolución de solicitudes de activación.' },
+      { clave: 'emailAsesorias', label: 'Asesorías', descripcion: 'Solicitudes y respuestas, mensajes nuevos, reuniones agendadas o canceladas (con archivo para tu calendario) y recordatorio 24 horas antes.' },
+      { clave: 'emailExtensiones', label: 'Extensiones', descripcion: 'Resolución de tus solicitudes de activación (y solicitudes nuevas, si eres administrador).' },
       { clave: 'emailNovedades', label: 'Novedades', descripcion: 'Nuevos pliegos, videos y actualizaciones normativas.' },
     ],
   },
