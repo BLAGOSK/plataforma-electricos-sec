@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { CheckCircle2, ListPlus, MinusCircle, XCircle } from 'lucide-react';
 import { calcularConductor, ErrorCalculo, K_CORTOCIRCUITO, metodosDisponibles, NOMBRE_SISTEMA, type Aislacion, type DatosConductor, type ResultadoConductor, type SistemaElectrico } from '@electricos/shared';
 import { Alert, Button, Input, Select, Switch, Table, TBody, Td, Th, THead, Tr } from '@/components/ui';
@@ -8,6 +8,7 @@ import { HerramientaLayout, Indicador } from '../../components/HerramientaLayout
 import { descargarCsv, fechaArchivo } from '../../utils/exportarCsv';
 import { fmt } from '../../utils/numeros';
 import { filasCsvCircuitos } from './csv';
+import { memoriaConductor } from './memoria';
 import {
   aDatosConductor,
   AISLACION_CORTA,
@@ -93,6 +94,7 @@ export function CalculadoraConductores({ proyectoNombre, onGuardar }: Props) {
     descargarCsv(`conductor_${calculo.identificacion.numero || 'circuito'}_${fechaArchivo()}`, filasCsvCircuitos([{ ...calculo, id: '', fecha: new Date().toISOString() }]));
   };
 
+  const memoria = useMemo(() => (calculo ? memoriaConductor(calculo.identificacion, calculo.datos, calculo.resultado) : null), [calculo]);
   const r = calculo?.resultado;
   const d = calculo?.datos;
 
@@ -102,6 +104,7 @@ export function CalculadoraConductores({ proyectoNombre, onGuardar }: Props) {
       onCalcular={calcular}
       onLimpiar={() => setCalculo(null)}
       onExportar={exportar}
+      memoria={memoria}
       accionesResultados={
         calculo && (
           <Button size="sm" variant="secondary" icon={ListPlus} onClick={() => onGuardar(calculo.identificacion, calculo.datos, calculo.resultado)}>

@@ -16,6 +16,7 @@ import { Conductores } from '../herramientas/Conductores';
 import { Cortocircuito } from '../herramientas/Cortocircuito';
 import { DisipacionTermica } from '../herramientas/DisipacionTermica';
 import { iconosExtension } from '../iconos';
+import { ContextoInforme } from '../informes/contextoInforme';
 
 const herramientas: Record<ExtensionSlug, ComponentType<{ proyectoNombre?: string }>> = {
   conductores: Conductores,
@@ -105,7 +106,9 @@ export function ExtensionHostPage() {
           <span className="text-brand-700">· {proyecto.tipoTECodigo} · {proyecto.potenciaKw} kW</span>
         </div>
       )}
-      <Herramienta key={extension.slug} proyectoNombre={proyecto?.nombre} />
+      <ContextoInforme.Provider value={{ proyecto }}>
+        <Herramienta key={extension.slug} proyectoNombre={proyecto?.nombre} />
+      </ContextoInforme.Provider>
     </div>
   );
 }

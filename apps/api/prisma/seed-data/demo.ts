@@ -297,7 +297,8 @@ export const solicitudesDemo: Array<{ usuario: string; extension: string; estado
   { usuario: 'juan', extension: 'conductores', estado: 'APROBADA', comentario: 'Para dimensionar alimentadores de proyectos TE1.', hace: 200 },
   { usuario: 'juan', extension: 'caida-tension', estado: 'APROBADA', hace: 200 },
   { usuario: 'juan', extension: 'disipacion-termica', estado: 'APROBADA', comentario: 'Verificación térmica de tableros de fuerza.', hace: 40 },
-  { usuario: 'juan', extension: 'cortocircuito', estado: 'PENDIENTE', comentario: 'Necesito verificar protecciones en un tablero industrial.', hace: 3 },
+  { usuario: 'juan', extension: 'cortocircuito', estado: 'APROBADA', comentario: 'Necesito verificar protecciones en un tablero industrial.', hace: 3 },
+  { usuario: 'juan', extension: 'alumbrado', estado: 'APROBADA', comentario: 'Cálculo de alumbrado de oficinas y bodegas.', hace: 2 },
   { usuario: 'carolina', extension: 'alumbrado', estado: 'PENDIENTE', comentario: 'Proyecto de iluminación para oficinas.', hace: 1 },
   {
     usuario: 'carolina',

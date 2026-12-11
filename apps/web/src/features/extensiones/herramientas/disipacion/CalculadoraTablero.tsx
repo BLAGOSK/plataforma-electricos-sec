@@ -30,6 +30,7 @@ import {
 } from './constantes';
 import { CurvaTemperatura } from './CurvaTemperatura';
 import { filasCsvTableros } from './csv';
+import { memoriaTablero } from './memoria';
 import { TablaPerdidas } from './TablaPerdidas';
 import { VentilacionResultado } from './VentilacionResultado';
 
@@ -77,6 +78,7 @@ export function CalculadoraTablero({ proyectoNombre, onGuardar }: Props) {
     }
   };
 
+  const memoria = useMemo(() => (calculo ? memoriaTablero(calculo.identificacion, calculo.datos, calculo.resultado) : null), [calculo]);
   const r = calculo?.resultado;
   const d = calculo?.datos;
   const cs = r?.principal;
@@ -86,6 +88,7 @@ export function CalculadoraTablero({ proyectoNombre, onGuardar }: Props) {
       proyectoNombre={proyectoNombre}
       onCalcular={calcular}
       onLimpiar={() => setCalculo(null)}
+      memoria={memoria}
       onExportar={() => calculo && descargarCsv(`tablero_${calculo.identificacion.tag || 'disipacion'}_${fechaArchivo()}`, filasCsvTableros([{ ...calculo, id: '', fecha: new Date().toISOString() }]))}
       accionesResultados={
         calculo && (
