@@ -8,7 +8,7 @@ import { StorageService } from '../../storage/storage.service';
 import type { ArchivoSubido } from '../auth/auth.service';
 import type { UsuarioToken } from '../auth/usuario-actual.decorator';
 import { revisionValida, type NuevaRevisionDto, type NuevoDocumentoDto } from './proyectos.schemas';
-import { ProyectosService } from './proyectos.service';
+import { ProyectosService, type ProyectoCompleto } from './proyectos.service';
 
 const INCLUIR = {
   revisiones: { orderBy: { createdAt: 'asc' }, include: { subidoPor: { select: { nombreCompleto: true } } } },
@@ -67,6 +67,7 @@ export class DocumentosService {
         await this.tocarProyecto(tx, proyectoId);
         return creado;
       });
+      await this.avisarPropietario(u, proyecto, `Nuevo documento: ${d.nombre}`, d.codigo);
       return this.dto(doc);
     } catch (e) {
       await this.storage.eliminar(guardado.objectKey).catch(() => undefined);
@@ -90,7 +91,22 @@ export class DocumentosService {
       await this.storage.eliminar(guardado.objectKey).catch(() => undefined);
       throw e;
     }
+    await this.avisarPropietario(u, await this.proyectos.cargar(u, doc.proyectoId), `Nueva revisión de ${doc.nombre}`, d.codigo);
     return this.obtener(u, documentoId);
+  }
+
+  /** En un proyecto compartido, el propietario sabe cuándo otro miembro sube documentos. */
+  private async avisarPropietario(u: UsuarioToken, proyecto: ProyectoCompleto, que: string, revision: string) {
+    if (proyecto.propietarioId === u.id) return;
+    const autor = await this.prisma.user.findUniqueOrThrow({ where: { id: u.id }, select: { nombreCompleto: true } });
+    await this.proyectos.avisarParticipantes(
+      u,
+      proyecto,
+      'Documento nuevo en tu proyecto',
+      `${autor.nombreCompleto} subió «${que}» (revisión ${revision}) en «${proyecto.nombre}».`,
+      [['Proyecto', `${proyecto.codigo} · ${proyecto.nombre}`], ['Documento', que], ['Revisión', revision]],
+      true,
+    );
   }
 
   async eliminar(u: UsuarioToken, documentoId: string) {

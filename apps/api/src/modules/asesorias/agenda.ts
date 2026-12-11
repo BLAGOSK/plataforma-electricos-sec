@@ -12,6 +12,13 @@ export interface BloqueHorario {
   fin: string;
 }
 
+/** Rango de días sin atención, en fechas locales de la plataforma (ambos extremos incluidos). */
+export interface BloqueoAgenda {
+  desde: string;
+  hasta: string;
+  motivo?: string;
+}
+
 export interface Slot {
   inicio: string;
   disponible: boolean;
@@ -69,6 +76,14 @@ const minutos = (hhmm: string) => {
   return h! * 60 + m!;
 };
 
+/** Fecha local "YYYY-MM-DD" de un instante en `zona`. */
+export function fechaLocal(zona: string, instante: Date): string {
+  const p = partes(zona, instante);
+  return `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
+}
+
+export const diaBloqueado = (fecha: string, bloqueos: BloqueoAgenda[]) => bloqueos.some((b) => b.desde <= fecha && fecha <= b.hasta);
+
 export function horarioValido(b: BloqueHorario): boolean {
   return /^\d{2}:\d{2}$/.test(b.inicio) && /^\d{2}:\d{2}$/.test(b.fin) && minutos(b.inicio) < minutos(b.fin) && minutos(b.fin) <= 24 * 60;
 }
@@ -76,8 +91,16 @@ export function horarioValido(b: BloqueHorario): boolean {
 /**
  * Días con atención en los próximos `dias` (desde hoy en la zona) y sus bloques.
  * Un bloque está disponible si empieza con la anticipación mínima y no está reservado.
+ * Los días dentro de un bloqueo (vacaciones, terreno) no aparecen.
  */
-export function calcularAgenda(horario: BloqueHorario[], reservados: Date[], zona: string, ahora = new Date(), dias = DIAS_AGENDA): DiaAgenda[] {
+export function calcularAgenda(
+  horario: BloqueHorario[],
+  reservados: Date[],
+  zona: string,
+  ahora = new Date(),
+  dias = DIAS_AGENDA,
+  bloqueos: BloqueoAgenda[] = [],
+): DiaAgenda[] {
   const hoy = partes(zona, ahora);
   const ocupados = new Set(reservados.map((r) => r.getTime()));
   const limite = ahora.getTime() + ANTICIPACION_MIN * 60_000;
@@ -86,6 +109,8 @@ export function calcularAgenda(horario: BloqueHorario[], reservados: Date[], zon
     // Aritmética de calendario en UTC (sin horas): fecha local de hoy + i días
     const cal = new Date(Date.UTC(hoy.y, hoy.m - 1, hoy.d + i));
     const [y, m, d] = [cal.getUTCFullYear(), cal.getUTCMonth() + 1, cal.getUTCDate()];
+    const fecha = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    if (diaBloqueado(fecha, bloqueos)) continue;
     const bloques = horario.filter((b) => b.diaSemana === cal.getUTCDay()).sort((a, b) => minutos(a.inicio) - minutos(b.inicio));
     if (!bloques.length) continue;
     const slots: Slot[] = [];
@@ -96,7 +121,7 @@ export function calcularAgenda(horario: BloqueHorario[], reservados: Date[], zon
         slots.push({ inicio: inicio.toISOString(), disponible: t > limite && !ocupados.has(t) });
       }
     }
-    resultado.push({ fecha: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`, slots });
+    resultado.push({ fecha, slots });
   }
   return resultado;
 }

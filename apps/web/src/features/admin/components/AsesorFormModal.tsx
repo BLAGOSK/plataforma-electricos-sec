@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Plus, Save, Trash2 } from 'lucide-react';
+import { Save } from 'lucide-react';
+import { EditorBloqueos } from '@/features/asesorias/components/EditorBloqueos';
+import { EditorHorario } from '@/features/asesorias/components/EditorHorario';
 import { asesoriasService } from '@/services/asesoriasService';
 import type { Asesor, AsesorPayload, Modalidad } from '@/types/asesoria';
 import { regiones } from '@/mocks/geografia';
 import { Alert, Button, Checkbox, Field, Input, Modal, Select, Switch, Textarea, useToast } from '@/components/ui';
 import { SelectorTiposTE } from './SelectorTiposTE';
-
-const dias = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 
 const vacio: AsesorPayload = {
   nombre: '',
@@ -21,6 +21,7 @@ const vacio: AsesorPayload = {
   modalidades: ['videollamada'],
   tarifaHora: 30000,
   horario: [{ diaSemana: 1, inicio: '09:00', fin: '13:00' }],
+  bloqueos: [],
   activo: true,
 };
 
@@ -142,44 +143,10 @@ export function AsesorFormModal({ abierto, asesor, onClose }: { abierto: boolean
             </div>
           </Field>
           <Field id="horario" label="Horario de atención semanal" error={intentado ? errores.horario : undefined}>
-            <div className="space-y-2">
-              {f.horario.map((b, i) => (
-                <div key={i} className="flex items-center gap-2">
-                  <select
-                    className="form-control"
-                    value={b.diaSemana}
-                    onChange={(e) => setF({ ...f, horario: f.horario.map((x, j) => (j === i ? { ...x, diaSemana: Number(e.target.value) } : x)) })}
-                    aria-label="Día"
-                  >
-                    {dias.map((d, n) => n > 0 && (
-                      <option key={d} value={n}>
-                        {d}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="time"
-                    className="form-control w-28"
-                    value={b.inicio}
-                    onChange={(e) => setF({ ...f, horario: f.horario.map((x, j) => (j === i ? { ...x, inicio: e.target.value } : x)) })}
-                    aria-label="Inicio"
-                  />
-                  <input
-                    type="time"
-                    className="form-control w-28"
-                    value={b.fin}
-                    onChange={(e) => setF({ ...f, horario: f.horario.map((x, j) => (j === i ? { ...x, fin: e.target.value } : x)) })}
-                    aria-label="Término"
-                  />
-                  <Button variant="ghost" size="icon" aria-label="Quitar bloque" onClick={() => setF({ ...f, horario: f.horario.filter((_, j) => j !== i) })}>
-                    <Trash2 className="h-4 w-4 text-red-500" />
-                  </Button>
-                </div>
-              ))}
-              <Button variant="outline" size="sm" icon={Plus} onClick={() => setF({ ...f, horario: [...f.horario, { diaSemana: 1, inicio: '09:00', fin: '13:00' }] })}>
-                Agregar bloque
-              </Button>
-            </div>
+            <EditorHorario value={f.horario} onChange={(horario) => setF({ ...f, horario })} />
+          </Field>
+          <Field id="bloqueos" label="Días bloqueados" hint="Vacaciones o terreno: esos días no aparecen en la agenda.">
+            <EditorBloqueos value={f.bloqueos ?? []} onChange={(bloqueos) => setF({ ...f, bloqueos })} />
           </Field>
           <Switch label="Activo en el directorio" checked={f.activo} onChange={(v) => setF({ ...f, activo: v })} />
         </div>

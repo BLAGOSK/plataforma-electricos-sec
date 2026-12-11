@@ -39,3 +39,8 @@ coverage/
 
 # Claude Code (configuración local)
 .claude/settings.local.json
+
+# Despliegue: variables reales por entorno (se versiona solo deploy/ejemplo.env)
+deploy/*.env
+!deploy/ejemplo.env
+respaldos/

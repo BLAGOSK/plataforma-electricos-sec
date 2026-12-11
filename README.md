@@ -71,7 +71,7 @@ Para volver al estado inicial: menú de usuario → **Restablecer datos demo**.
 
 ## Despliegue
 
-El despliegue productivo (`docker-compose.prod.yml` con Nginx como reverse proxy, migraciones automáticas y respaldos) se documenta al cerrar la Fase 2 (etapa e).
+Producción y staging con `docker-compose.prod.yml` (Caddy con HTTPS automático, migraciones al iniciar, respaldos diarios de la base de datos y monitoreo de errores opcional con Sentry). La integración continua corre en GitHub Actions. Ver [`docs/despliegue.md`](docs/despliegue.md).
 
 > Si la maqueta de la Fase 1 está publicada en un hosting estático (Vercel, Netlify…), cambia su *root directory* a `apps/web` y el comando de build a `npm run build -w @electricos/web` (con instalación desde la raíz del repositorio).
 

@@ -31,6 +31,10 @@ export interface Proyecto {
   fechaDeclaracion?: ISODate;
   /** IDs de requisitos de la guía de apoyo marcados como cumplidos */
   checklistApoyo: ID[];
+  /** Empresa con la que se comparte (sus miembros lo ven y colaboran) */
+  organizacion?: { id: ID; nombre: string } | null;
+  /** Puedo cambiar con quién se comparte (propietario, admin de la empresa o de la plataforma) */
+  puedoGestionar?: boolean;
 }
 
 /** Proyecto con datos derivados para listados. */
@@ -47,6 +51,8 @@ export interface FiltrosProyectos {
   q?: string;
   tipoTEId?: ID;
   estado?: EstadoProyecto;
+  /** mios = creados por mí · empresa = de otras personas, compartidos con mis empresas */
+  ambito?: 'todos' | 'mios' | 'empresa';
 }
 
 export type ProyectoPayload = Pick<

@@ -1,4 +1,4 @@
-import { calcularAgenda, horarioValido, instanteLocal, resumenDisponibilidad } from './agenda';
+import { calcularAgenda, fechaLocal, horarioValido, instanteLocal, resumenDisponibilidad } from './agenda';
 
 const ZONA = 'America/Santiago';
 
@@ -23,6 +23,15 @@ describe('agenda de asesores', () => {
     const reservado = new Date('2026-07-13T15:00:00Z');
     const [dia] = calcularAgenda([{ diaSemana: 1, inicio: '09:00', fin: '13:00' }], [reservado], ZONA, ahora, 1);
     expect(dia!.slots.map((s) => s.disponible)).toEqual([false, false, false, true]);
+  });
+
+  it('omite los días bloqueados (rango inclusivo en fecha local)', () => {
+    const ahora = new Date('2026-07-12T15:00:00Z'); // domingo
+    const horario = [1, 2, 3].map((diaSemana) => ({ diaSemana, inicio: '09:00', fin: '10:00' }));
+    const agenda = calcularAgenda(horario, [], ZONA, ahora, 7, [{ desde: '2026-07-13', hasta: '2026-07-14', motivo: 'Terreno' }]);
+    expect(agenda.map((d) => d.fecha)).toEqual(['2026-07-15']);
+    // 23:30 del lunes en Chile ya es martes en UTC: cuenta la fecha local
+    expect(fechaLocal(ZONA, new Date('2026-07-14T03:30:00Z'))).toBe('2026-07-13');
   });
 
   it('resume la disponibilidad para el directorio', () => {

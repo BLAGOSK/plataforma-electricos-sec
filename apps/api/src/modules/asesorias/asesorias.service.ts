@@ -11,8 +11,8 @@ import { EventosService } from '../eventos/eventos.service';
 import { AvisosService, type ExtraCorreo } from '../notificaciones/avisos.service';
 import { NotificacionesService } from '../notificaciones/notificaciones.service';
 import { ProyectosService } from '../proyectos/proyectos.service';
-import { calcularAgenda, DURACION_SLOT_MIN, resumenDisponibilidad, type BloqueHorario } from './agenda';
-import type { AsesorDto, FiltrosAsesoresDto, ResenaDto, ReunionDto, SolicitudDto } from './asesorias.schemas';
+import { calcularAgenda, DIAS_AGENDA, diaBloqueado, DURACION_SLOT_MIN, fechaLocal, resumenDisponibilidad, type BloqueHorario, type BloqueoAgenda } from './agenda';
+import type { AsesorDto, FiltrosAsesoresDto, MiPerfilAsesorDto, ResenaDto, ReunionDto, SolicitudDto } from './asesorias.schemas';
 import { ChatService } from './chat.service';
 
 const INCLUIR_REUNION = {
@@ -22,6 +22,8 @@ const INCLUIR_REUNION = {
   resena: { select: { id: true } },
 } satisfies Prisma.ReunionInclude;
 type ReunionCompleta = Prisma.ReunionGetPayload<{ include: typeof INCLUIR_REUNION }>;
+
+const bloqueosDe = (a: Asesor) => (a.bloqueos ?? []) as unknown as BloqueoAgenda[];
 
 const modalidadTexto = (m: Modalidad) => (m === 'VIDEOLLAMADA' ? 'videollamada' : 'presencial');
 
@@ -104,10 +106,32 @@ export class AsesoriasService {
     return this.agenda(await this.cargarAsesor(u, asesorId));
   }
 
-  /** Perfil de asesor vinculado a la cuenta (para mostrar las vistas del asesor). */
+  /** Perfil de asesor vinculado a la cuenta (null si la cuenta no es asesor). */
   async miPerfil(u: UsuarioToken) {
-    const a = await this.prisma.asesor.findUnique({ where: { usuarioId: u.id }, select: { id: true, nombre: true, activo: true } });
-    return { asesor: a };
+    const a = await this.prisma.asesor.findUnique({ where: { usuarioId: u.id } });
+    if (!a) return { asesor: null };
+    const [conResumen] = await this.conResumen([a]);
+    return { asesor: conResumen! };
+  }
+
+  /**
+   * El asesor edita su perfil, horario y días bloqueados. Los bloqueos ya terminados se descartan.
+   * Las reuniones ya agendadas no se cancelan solas: se informa cuántas caen en días bloqueados.
+   */
+  async actualizarMiPerfil(u: UsuarioToken, d: MiPerfilAsesorDto) {
+    const a = await this.prisma.asesor.findUnique({ where: { usuarioId: u.id } });
+    if (!a) throw new ForbiddenException('Tu cuenta no está vinculada a un perfil de asesor');
+    await this.validarTipos(d.tiposTE);
+    const hoy = fechaLocal(this.env.ZONA_HORARIA, new Date());
+    const bloqueos = this.ordenarBloqueos(d.bloqueos).filter((b) => b.hasta >= hoy);
+    const actualizado = await this.prisma.asesor.update({
+      where: { id: a.id },
+      data: { ...d, horario: d.horario as unknown as Prisma.InputJsonValue, bloqueos: bloqueos as unknown as Prisma.InputJsonValue },
+    });
+    const futuras = await this.prisma.reunion.findMany({ where: { asesorId: a.id, estado: 'AGENDADA', fechaInicio: { gte: new Date() } }, select: { fechaInicio: true } });
+    const reunionesEnBloqueos = futuras.filter((r) => diaBloqueado(fechaLocal(this.env.ZONA_HORARIA, r.fechaInicio), bloqueos)).length;
+    const [conResumen] = await this.conResumen([actualizado]);
+    return { asesor: conResumen!, reunionesEnBloqueos };
   }
 
   // ───────── Solicitudes ─────────
@@ -331,7 +355,14 @@ export class AsesoriasService {
   async crearAsesor(d: AsesorDto) {
     await this.validarTipos(d.tiposTE);
     try {
-      const a = await this.prisma.asesor.create({ data: { ...d, horario: d.horario as unknown as Prisma.InputJsonValue, usuarioId: await this.cuentaPorEmail(d.email) } });
+      const a = await this.prisma.asesor.create({
+        data: {
+          ...d,
+          horario: d.horario as unknown as Prisma.InputJsonValue,
+          bloqueos: this.ordenarBloqueos(d.bloqueos ?? []) as unknown as Prisma.InputJsonValue,
+          usuarioId: await this.cuentaPorEmail(d.email),
+        },
+      });
       return this.asesorDto(a);
     } catch (e) {
       throw this.errorEmail(e);
@@ -344,7 +375,15 @@ export class AsesoriasService {
     await this.validarTipos(d.tiposTE);
     try {
       const usuarioId = d.email === actual.email && actual.usuarioId ? actual.usuarioId : await this.cuentaPorEmail(d.email, id);
-      const a = await this.prisma.asesor.update({ where: { id }, data: { ...d, horario: d.horario as unknown as Prisma.InputJsonValue, usuarioId } });
+      const a = await this.prisma.asesor.update({
+        where: { id },
+        data: {
+          ...d,
+          horario: d.horario as unknown as Prisma.InputJsonValue,
+          bloqueos: d.bloqueos ? (this.ordenarBloqueos(d.bloqueos) as unknown as Prisma.InputJsonValue) : undefined,
+          usuarioId,
+        },
+      });
       const calif = await this.calificaciones([id]);
       return this.asesorDto(a, calif.get(id));
     } catch (e) {
@@ -389,7 +428,7 @@ export class AsesoriasService {
 
   private async agenda(a: Asesor) {
     const reservadas = await this.prisma.reunion.findMany({ where: { asesorId: a.id, estado: 'AGENDADA', fechaInicio: { gte: new Date() } }, select: { fechaInicio: true } });
-    return calcularAgenda(a.horario as unknown as BloqueHorario[], reservadas.map((r) => r.fechaInicio), this.env.ZONA_HORARIA);
+    return calcularAgenda(a.horario as unknown as BloqueHorario[], reservadas.map((r) => r.fechaInicio), this.env.ZONA_HORARIA, new Date(), DIAS_AGENDA, bloqueosDe(a));
   }
 
   private async calificaciones(ids: string[]) {
@@ -409,6 +448,9 @@ export class AsesoriasService {
         a.horario as unknown as BloqueHorario[],
         reservadas.filter((r) => r.asesorId === a.id).map((r) => r.fechaInicio),
         this.env.ZONA_HORARIA,
+        new Date(),
+        DIAS_AGENDA,
+        bloqueosDe(a),
       );
       return { ...this.asesorDto(a, calif.get(a.id)), ...resumenDisponibilidad(agenda) };
     });
@@ -429,11 +471,16 @@ export class AsesoriasService {
       modalidades: a.modalidades,
       tarifaHora: a.tarifaHora,
       horario: a.horario as unknown as BloqueHorario[],
+      bloqueos: bloqueosDe(a),
       activo: a.activo,
       cuentaVinculada: !!a.usuarioId,
       calificacion: Math.round((c?.promedio ?? 0) * 10) / 10,
       totalResenas: c?.total ?? 0,
     };
+  }
+
+  private ordenarBloqueos(b: BloqueoAgenda[]): BloqueoAgenda[] {
+    return [...b].sort((x, y) => x.desde.localeCompare(y.desde));
   }
 
   // ───────── Avisos por correo ─────────

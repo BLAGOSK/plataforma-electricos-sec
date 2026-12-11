@@ -308,6 +308,9 @@ model Proyecto {
   codigo              String              @unique
   propietarioId       String
   propietario         User                @relation(fields: [propietarioId], references: [id])
+  /// Empresa con la que se comparte: todos sus miembros lo ven y colaboran
+  organizacionId      String?
+  organizacion        Organizacion?       @relation(fields: [organizacionId], references: [id], onDelete: SetNull)
   tipoTEId            String
   tipoTE              TipoTE              @relation(fields: [tipoTEId], references: [id], onDelete: Restrict)
   nombre              String
@@ -335,6 +338,7 @@ model Proyecto {
   conversaciones      Conversacion[]
 
   @@index([propietarioId, estado])
+  @@index([organizacionId])
   @@index([tipoTEId])
 }
 
@@ -511,6 +515,7 @@ model Organizacion {
   updatedAt    DateTime                 @updatedAt
   miembros     MiembroOrganizacion[]
   memorias     MemoriaCalculo[]
+  proyectos    Proyecto[]
   invitaciones InvitacionOrganizacion[]
 }
 
@@ -625,6 +630,8 @@ model Asesor {
   tarifaHora       Int
   /// BloqueHorario[]: { diaSemana 0-6, inicio "HH:mm", fin "HH:mm" } en la zona horaria de la plataforma
   horario          Json
+  /// BloqueoAgenda[]: { desde "YYYY-MM-DD", hasta "YYYY-MM-DD", motivo? } días sin atención (vacaciones, terreno)
+  bloqueos         Json                @default("[]")
   activo           Boolean             @default(true)
   createdAt        DateTime            @default(now())
   updatedAt        DateTime            @updatedAt
