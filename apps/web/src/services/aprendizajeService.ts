@@ -7,8 +7,10 @@ import type {
   VideoPayload,
 } from '@/types/aprendizaje';
 import { coincide } from '@/utils/texto';
+import { documentoNormativoDesdeApi, documentoNormativoFormData, videoDesdeApi, videoFormData, type DocumentoNormativoApi, type VideoApi } from './api/aprendizaje';
 import { archivoDesdeFile } from './archivos';
 import { emitirCambio } from './eventos';
+import { http, USE_MOCKS } from './http';
 import { clonar, delay, ServiceError } from './mockDelay';
 
 function docPorId(id: string): DocumentoNormativo {
@@ -34,7 +36,7 @@ export function aEmbedUrl(url: string): string | undefined {
   return undefined;
 }
 
-export const aprendizajeService = {
+const aprendizajeMock = {
   // ---- Biblioteca normativa ----
 
   async listarDocumentos(filtros: FiltrosAprendizaje = {}): Promise<DocumentoNormativo[]> {
@@ -131,3 +133,56 @@ export const aprendizajeService = {
     emitirCambio('contenidos');
   },
 };
+
+function filtrosQuery(f: FiltrosAprendizaje = {}): string {
+  const q = new URLSearchParams();
+  if (f.q?.trim()) q.set('q', f.q.trim());
+  if (f.tipoTEId) q.set('tipoTEId', f.tipoTEId);
+  if (f.categoria) q.set('categoria', f.categoria);
+  return q.toString();
+}
+
+const aprendizajeApi: typeof aprendizajeMock = {
+  async listarDocumentos(filtros) {
+    return (await http<DocumentoNormativoApi[]>(`/normativa?${filtrosQuery(filtros)}`)).map(documentoNormativoDesdeApi);
+  },
+  async obtenerDocumento(id) {
+    return documentoNormativoDesdeApi(await http<DocumentoNormativoApi>(`/normativa/${encodeURIComponent(id)}`));
+  },
+  async crearDocumento(payload, archivo) {
+    const d = documentoNormativoDesdeApi(await http<DocumentoNormativoApi>('/normativa', { method: 'POST', body: documentoNormativoFormData(payload, archivo) }));
+    emitirCambio('contenidos');
+    return d;
+  },
+  async actualizarDocumento(id, payload, archivoNuevo) {
+    const d = documentoNormativoDesdeApi(await http<DocumentoNormativoApi>(`/normativa/${encodeURIComponent(id)}`, { method: 'PUT', body: documentoNormativoFormData(payload, archivoNuevo) }));
+    emitirCambio('contenidos');
+    return d;
+  },
+  async eliminarDocumento(id) {
+    await http(`/normativa/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    emitirCambio('contenidos');
+  },
+  async listarVideos(filtros) {
+    return (await http<VideoApi[]>(`/videos?${filtrosQuery(filtros)}`)).map(videoDesdeApi);
+  },
+  async obtenerVideo(id) {
+    return videoDesdeApi(await http<VideoApi>(`/videos/${encodeURIComponent(id)}`));
+  },
+  async crearVideo(payload, materiales = []) {
+    const v = videoDesdeApi(await http<VideoApi>('/videos', { method: 'POST', body: videoFormData(payload, materiales) }));
+    emitirCambio('contenidos');
+    return v;
+  },
+  async actualizarVideo(id, payload, materialesNuevos = [], materialesQuitados = []) {
+    const v = videoDesdeApi(await http<VideoApi>(`/videos/${encodeURIComponent(id)}`, { method: 'PUT', body: videoFormData(payload, materialesNuevos, materialesQuitados) }));
+    emitirCambio('contenidos');
+    return v;
+  },
+  async eliminarVideo(id) {
+    await http(`/videos/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    emitirCambio('contenidos');
+  },
+};
+
+export const aprendizajeService = USE_MOCKS ? aprendizajeMock : aprendizajeApi;

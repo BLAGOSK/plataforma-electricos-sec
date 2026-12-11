@@ -3,6 +3,7 @@ import { ArrowRight, CalendarDays, ClipboardCheck, FileText, FolderKanban, Layou
 import { useAsync } from '@/hooks/useAsync';
 import { adminService } from '@/services/adminService';
 import { useVersion } from '@/services/eventos';
+import { USE_MOCKS } from '@/services/http';
 import { estadosProyecto, flujoProyecto } from '@/utils/estados';
 import { formatFecha, tiempoRelativo } from '@/utils/format';
 import { PageHeader } from '@/components/PageHeader';
@@ -110,7 +111,7 @@ export function AdminDashboardPage() {
         </Card>
       </div>
 
-      <Alert tipo="info">Las métricas combinan los datos simulados de la demo con valores de ejemplo.</Alert>
+      {USE_MOCKS && <Alert tipo="info">Las métricas combinan los datos simulados de la demo con valores de ejemplo.</Alert>}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card>

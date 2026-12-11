@@ -50,8 +50,9 @@ export function CatalogoPage() {
         icon={Puzzle}
       />
 
-      <Alert tipo="info" className="mb-6" titulo="Herramientas en maqueta">
-        Las herramientas muestran formularios de entrada y resultados de ejemplo. Los cálculos reales se implementarán en una fase posterior.
+      <Alert tipo="info" className="mb-6" titulo="Herramientas de cálculo según el RIC">
+        Solicita la activación de cada herramienta; un administrador la revisa y te avisa por notificación. Los resultados son de apoyo y deben ser
+        revisados por el instalador responsable.
       </Alert>
 
       {loading && !extensiones ? (

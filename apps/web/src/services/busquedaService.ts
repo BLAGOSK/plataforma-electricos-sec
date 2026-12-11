@@ -2,6 +2,8 @@ import { db } from '@/mocks/db';
 import type { Usuario } from '@/types/usuario';
 import { coincide } from '@/utils/texto';
 import { adminService } from './adminService';
+import { aprendizajeService } from './aprendizajeService';
+import { asesoriasService } from './asesoriasService';
 import { USE_MOCKS } from './http';
 import { delay } from './mockDelay';
 import { proyectosService } from './proyectosService';
@@ -65,17 +67,26 @@ export const busquedaService = {
       .slice(0, LIMITE_POR_GRUPO)
       .map((p) => ({ id: p.id, grupo: 'Proyectos', titulo: p.nombre, subtitulo: `${p.codigo} · ${p.comuna}`, to: `/proyectos/${p.id}` }));
 
-    const resNormativa: ResultadoBusqueda[] = db.documentosNormativos
+    // Con la API, el servidor filtra; el filtro local de abajo se mantiene para la demo
+    const [normativa, videos, asesores] = USE_MOCKS
+      ? [db.documentosNormativos, db.videos, db.asesores]
+      : await Promise.all([
+          aprendizajeService.listarDocumentos({ q: consulta }).catch(() => []),
+          aprendizajeService.listarVideos({ q: consulta }).catch(() => []),
+          asesoriasService.listarAsesores({ q: consulta }).catch(() => []),
+        ]);
+
+    const resNormativa: ResultadoBusqueda[] = normativa
       .filter((d) => coincide(consulta, d.codigo, d.titulo, d.descripcion))
       .slice(0, LIMITE_POR_GRUPO)
       .map((d) => ({ id: d.id, grupo: 'Normativa', titulo: `${d.codigo} · ${d.titulo}`, subtitulo: d.version, to: `/aprendizaje/pliegos/${d.id}` }));
 
-    const resVideos: ResultadoBusqueda[] = db.videos
+    const resVideos: ResultadoBusqueda[] = videos
       .filter((v) => coincide(consulta, v.titulo, v.descripcion, v.autor))
       .slice(0, LIMITE_POR_GRUPO)
       .map((v) => ({ id: v.id, grupo: 'Videos', titulo: v.titulo, subtitulo: v.autor, to: `/aprendizaje/videos/${v.id}` }));
 
-    const resAsesores: ResultadoBusqueda[] = db.asesores
+    const resAsesores: ResultadoBusqueda[] = asesores
       .filter((a) => a.activo && coincide(consulta, a.nombre, a.titulo, a.especialidades.join(' ')))
       .slice(0, LIMITE_POR_GRUPO)
       .map((a) => ({ id: a.id, grupo: 'Asesores', titulo: a.nombre, subtitulo: a.especialidades.join(' · '), to: `/asesorias/asesores/${a.id}` }));
