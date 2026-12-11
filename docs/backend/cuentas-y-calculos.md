@@ -270,9 +270,16 @@ así que el chat, la campana y las solicitudes se actualizan al instante sin cam
   hará falta un bus compartido (Postgres `LISTEN/NOTIFY` o Redis). El proxy debe desactivar el búfer
   (la API envía `X-Accel-Buffering: no`).
 
-## Pendiente
+## Ingreso con Google y Microsoft
 
-- Ingreso con Google/Microsoft (OAuth).
+| Endpoint | Descripción |
+|---|---|
+| `GET /api/auth/oauth/proveedores` | Proveedores con claves configuradas (`google`, `microsoft`). |
+| `GET /api/auth/oauth/:proveedor` · `GET …/:proveedor/callback` | Redirige al proveedor · retorno: inicia sesión (cookie de refresco y redirección a `/oauth/completar`) o lleva a `/registro?oauth=<token>`. Los errores vuelven a `/login?error_oauth=…`. |
+| `GET /api/auth/oauth/registro?token=` | Nombre, correo y proveedor para completar el registro. `POST /api/auth/registro` acepta `oauth` y entonces la contraseña es opcional. |
+
+Cuentas vinculadas en `CuentaExterna` (`proveedor` + `sub`). Detalle, reglas de vinculación y pasos
+para crear las apps: [`docs/ingreso-google-microsoft.md`](../ingreso-google-microsoft.md).
 
 ## Pruebas
 

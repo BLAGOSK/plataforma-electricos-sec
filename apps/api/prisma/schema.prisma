@@ -148,6 +148,7 @@ model User {
   refreshTokens         RefreshToken[]
   resetTokens           PasswordResetToken[]
   verificacionesEmail   VerificacionEmail[]
+  cuentasExternas       CuentaExterna[]
   notificaciones        Notificacion[]
   auditLogs             AuditLog[]
   membresias            MiembroOrganizacion[]
@@ -178,6 +179,28 @@ model CertificadoSec {
   validadoPor    User?     @relation("certificadoValidador", fields: [validadoPorId], references: [id], onDelete: SetNull)
   validadoAt     DateTime?
 
+  @@index([usuarioId])
+}
+
+enum ProveedorOAuth {
+  GOOGLE
+  MICROSOFT
+}
+
+/// Cuenta de Google o Microsoft vinculada para ingresar sin contraseña (identificada por `sub` del proveedor).
+model CuentaExterna {
+  id        String         @id @default(uuid())
+  usuarioId String
+  usuario   User           @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  proveedor ProveedorOAuth
+  /// Identificador estable del usuario en el proveedor (claim `sub`)
+  sub       String
+  /// Correo informado por el proveedor al vincular (referencial)
+  email     String
+  createdAt DateTime       @default(now())
+  ultimoUso DateTime       @default(now())
+
+  @@unique([proveedor, sub])
   @@index([usuarioId])
 }
 

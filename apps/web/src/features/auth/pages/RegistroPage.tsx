@@ -4,7 +4,10 @@ import { BadgeCheck, IdCard, Mail, User, UserPlus } from 'lucide-react';
 import { Alert, Button, Checkbox, Input, Select } from '@/components/ui';
 import { FileDropzone } from '@/components/FileDropzone';
 import { ArchivoItem, FilePreview } from '@/components/FilePreview';
+import { useAsync } from '@/hooks/useAsync';
+import { authService } from '@/services/authService';
 import type { ClaseLicencia } from '@/types/usuario';
+import { BotonesOAuth } from '../components/BotonesOAuth';
 import { useAuth } from '../context/AuthContext';
 import { PasswordStrength } from '../components/PasswordStrength';
 import { passwordAceptable } from '../utils/password';
@@ -41,14 +44,19 @@ const vacio: Formulario = {
   acepta: false,
 };
 
-function validar(f: Formulario, certificado: File | null): Errores {
+const NOMBRE_PROVEEDOR = { google: 'Google', microsoft: 'Microsoft' } as const;
+
+/** `conCuentaExterna`: registro con Google/Microsoft, sin contraseña. */
+function validar(f: Formulario, certificado: File | null, conCuentaExterna = false): Errores {
   const e: Errores = {};
   if (f.nombre.trim().split(/\s+/).length < 2) e.nombre = 'Ingresa tu nombre y al menos un apellido';
   const errRut = errorRut(f.rut);
   if (errRut) e.rut = errRut;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) e.email = 'Ingresa un correo válido';
-  if (!passwordAceptable(f.password)) e.password = 'La contraseña debe ser al menos "Buena"';
-  if (f.confirmacion !== f.password || !f.confirmacion) e.confirmacion = 'Las contraseñas no coinciden';
+  if (!conCuentaExterna) {
+    if (!passwordAceptable(f.password)) e.password = 'La contraseña debe ser al menos "Buena"';
+    if (f.confirmacion !== f.password || !f.confirmacion) e.confirmacion = 'Las contraseñas no coinciden';
+  }
   if (!f.numeroLicencia.trim()) e.numeroLicencia = 'Ingresa el número de tu licencia SEC';
   if (!f.claseLicencia) e.claseLicencia = 'Selecciona la clase';
   if (!certificado) e.certificado = 'Adjunta tu certificado SEC (PDF o imagen)';
@@ -68,7 +76,15 @@ export function RegistroPage() {
   const [enviando, setEnviando] = useState(false);
   const [errorServidor, setErrorServidor] = useState<string | null>(null);
 
-  const errores = useMemo(() => validar(form, certificado), [form, certificado]);
+  // Registro con Google/Microsoft: la API redirige aquí con ?oauth=<token>
+  const oauthToken = params.get('oauth');
+  const { data: externa, error: errorExterna } = useAsync(async () => (oauthToken ? authService.datosRegistroOAuth(oauthToken) : null), [oauthToken]);
+  useEffect(() => {
+    if (externa) setForm((f) => ({ ...f, email: externa.email, nombre: f.nombre || externa.nombre }));
+  }, [externa]);
+  const conCuentaExterna = !!externa;
+
+  const errores = useMemo(() => validar(form, certificado, conCuentaExterna), [form, certificado, conCuentaExterna]);
   const mostrar = (campo: keyof Errores) => ((intentoEnvio || tocados[campo]) ? errores[campo] : undefined);
 
   const previewUrl = useMemo(() => (certificado ? URL.createObjectURL(certificado) : null), [certificado]);
@@ -88,7 +104,8 @@ export function RegistroPage() {
         nombre: form.nombre,
         rut: form.rut,
         email: form.email,
-        password: form.password,
+        password: conCuentaExterna ? '' : form.password,
+        oauthToken: conCuentaExterna ? oauthToken! : undefined,
         licencia: { numero: form.numeroLicencia.trim().toUpperCase(), clase: form.claseLicencia as ClaseLicencia },
         certificado: certificado!,
       });
@@ -106,7 +123,22 @@ export function RegistroPage() {
         Tu cuenta será revisada por un administrador, quien validará tu certificado SEC antes de habilitar el acceso.
       </p>
 
+      {!oauthToken && <BotonesOAuth accion="Registrarse" />}
+
       <form onSubmit={onSubmit} className="mt-6 space-y-6" noValidate>
+        {externa && (
+          <Alert tipo="info" titulo={`Registro con ${NOMBRE_PROVEEDOR[externa.proveedor]}`}>
+            Tu cuenta de {NOMBRE_PROVEEDOR[externa.proveedor]} ({externa.email}) quedará vinculada y podrás ingresar con ella sin contraseña. Completa tu RUT, licencia y certificado SEC.
+          </Alert>
+        )}
+        {errorExterna && (
+          <Alert tipo="error">
+            {errorExterna.message}{' '}
+            <Link to="/login" className="font-semibold underline">
+              Volver a ingresar
+            </Link>
+          </Alert>
+        )}
         {errorServidor && <Alert tipo="error">{errorServidor}</Alert>}
         {intentoEnvio && Object.keys(errores).length > 0 && (
           <Alert tipo="alerta">Revisa los campos marcados antes de continuar.</Alert>
@@ -149,6 +181,8 @@ export function RegistroPage() {
               value={form.email}
               onChange={(e) => set('email', e.target.value)}
               onBlur={tocar('email')}
+              readOnly={conCuentaExterna}
+              hint={conCuentaExterna ? `Correo de tu cuenta de ${NOMBRE_PROVEEDOR[externa!.proveedor]}` : undefined}
               error={mostrar('email')}
               autoComplete="email"
               placeholder="nombre@correo.cl"
@@ -156,6 +190,7 @@ export function RegistroPage() {
           </div>
         </fieldset>
 
+        {!conCuentaExterna && (
         <fieldset className="space-y-4">
           <legend className="mb-3 text-sm font-semibold text-slate-900">Contraseña</legend>
           <div>
@@ -182,6 +217,7 @@ export function RegistroPage() {
             autoComplete="new-password"
           />
         </fieldset>
+        )}
 
         <fieldset className="space-y-4">
           <legend className="mb-3 text-sm font-semibold text-slate-900">Licencia SEC</legend>

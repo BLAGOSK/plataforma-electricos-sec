@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { BadRequestException, ConflictException, Inject, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { EXTENSIONES_CERTIFICADO, errorTipoArchivo, normalizarRut, validarRut } from '@electricos/shared';
-import type { User } from '@prisma/client';
+import type { ProveedorOAuth, User } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { ENV } from '../../config/config.module';
 import type { Env } from '../../config/env';
@@ -56,7 +56,19 @@ export class AuthService {
     @Inject(ENV) private readonly env: Env,
   ) {}
 
-  async registrar(datos: RegistroDto, certificado: ArchivoSubido | undefined, origen: Origen): Promise<SesionEmitida> {
+  /**
+   * `externa`: cuenta de Google/Microsoft ya validada por OAuthService. El correo es el del proveedor,
+   * queda verificado si el proveedor lo garantiza y la contraseña es opcional (se puede crear después
+   * con «¿Olvidaste tu contraseña?»).
+   */
+  async registrar(
+    datos: RegistroDto,
+    certificado: ArchivoSubido | undefined,
+    origen: Origen,
+    externa?: { proveedor: ProveedorOAuth; sub: string; email: string; verificado: boolean },
+  ): Promise<SesionEmitida> {
+    if (externa) datos = { ...datos, email: externa.email };
+    if (!datos.password && !externa) throw new BadRequestException('Ingresa una contraseña');
     if (!certificado) throw new BadRequestException('Adjunta tu certificado SEC (PDF o imagen)');
     const errorArchivo = errorTipoArchivo(certificado.originalname, certificado.mimetype, EXTENSIONES_CERTIFICADO);
     if (errorArchivo) throw new BadRequestException(errorArchivo);
@@ -78,7 +90,9 @@ export class AuthService {
             nombreCompleto: datos.nombre,
             rut,
             email: datos.email,
-            passwordHash: await argon2.hash(datos.password, { type: argon2.argon2id }),
+            passwordHash: await argon2.hash(datos.password ?? randomBytes(32).toString('base64url'), { type: argon2.argon2id }),
+            emailVerificadoAt: externa?.verificado ? new Date() : null,
+            cuentasExternas: externa ? { create: { proveedor: externa.proveedor, sub: externa.sub, email: externa.email } } : undefined,
             licenciaSecNumero: datos.licenciaNumero,
             licenciaSecClase: datos.licenciaClase,
             consentimientoAt: new Date(),

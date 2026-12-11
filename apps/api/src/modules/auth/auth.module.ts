@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { CookieSesion } from './cookie-sesion';
 import { CorreoCuentaService } from './correo-cuenta.service';
 import { JwtGuard } from './jwt.guard';
+import { OAuthService } from './oauth.service';
 
 /** Global: JwtGuard y AuthService se usan desde los demás módulos. */
 @Global()
@@ -22,7 +23,7 @@ import { JwtGuard } from './jwt.guard';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtGuard, CookieSesion, CorreoCuentaService],
+  providers: [AuthService, JwtGuard, CookieSesion, CorreoCuentaService, OAuthService],
   exports: [AuthService, JwtGuard, CookieSesion, CorreoCuentaService, JwtModule],
 })
 export class AuthModule {}

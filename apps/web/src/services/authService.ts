@@ -1,11 +1,11 @@
 import { db, guardarDb, nuevoId } from '@/mocks/db';
 import { preferenciasDefecto } from '@/mocks/usuarios';
 import { formatearRut, mismoRut } from '@/features/auth/utils/rut';
-import type { PerfilPayload, PreferenciasNotificacion, RegistroPayload, Sesion, Usuario } from '@/types/usuario';
+import type { DatosRegistroOAuth, PerfilPayload, PreferenciasNotificacion, ProveedorOAuth, RegistroPayload, Sesion, Usuario } from '@/types/usuario';
 import { archivoDesdeFile } from './archivos';
 import { emitirCambio } from './eventos';
 import { usuarioDesdeApi, type UsuarioApi } from './api/usuarios';
-import { cerrarSesionHttp, http, refrescarSesion, setToken, USE_MOCKS, type RespuestaSesion } from './http';
+import { API_URL, cerrarSesionHttp, http, refrescarSesion, setToken, USE_MOCKS, type RespuestaSesion } from './http';
 import { clonar, delay, ServiceError } from './mockDelay';
 
 const SESION_KEY = 'sec-demo-sesion';
@@ -53,6 +53,20 @@ function usuarioPorId(id: string): Usuario {
 
 /** Implementación sobre la base simulada (VITE_USE_MOCKS distinto de "false"). */
 const authMock = {
+  /** Proveedores de ingreso externo habilitados en el servidor (la demostración no tiene). */
+  async proveedoresOAuth(): Promise<ProveedorOAuth[]> {
+    return [];
+  },
+
+  /** Dirección que inicia el ingreso con Google o Microsoft (navegación completa, no fetch). */
+  urlIngresoOAuth(proveedor: ProveedorOAuth): string {
+    return `${API_URL}/auth/oauth/${proveedor}`;
+  },
+
+  async datosRegistroOAuth(_token: string): Promise<DatosRegistroOAuth> {
+    throw new ServiceError('El ingreso con Google o Microsoft requiere el servidor', 400);
+  },
+
   /** Ingreso con RUT o correo electrónico. */
   async login(identificador: string, password: string): Promise<Sesion> {
     await delay(400);
@@ -203,6 +217,16 @@ const authMock = {
 
 /** Implementación sobre la API (VITE_USE_MOCKS=false): cuentas y sesiones en el servidor. */
 const authApi: typeof authMock = {
+  async proveedoresOAuth() {
+    return http<ProveedorOAuth[]>('/auth/oauth/proveedores').catch(() => []);
+  },
+
+  urlIngresoOAuth: authMock.urlIngresoOAuth,
+
+  async datosRegistroOAuth(token) {
+    return http<DatosRegistroOAuth>(`/auth/oauth/registro?token=${encodeURIComponent(token)}`);
+  },
+
   async login(identificador, password) {
     const r = await http<RespuestaSesion<UsuarioApi>>('/auth/login', { method: 'POST', body: JSON.stringify({ identificador: identificador.trim(), password }) });
     setToken(r.accessToken);
@@ -223,7 +247,8 @@ const authApi: typeof authMock = {
     datos.set('nombre', payload.nombre.trim());
     datos.set('rut', payload.rut);
     datos.set('email', payload.email.trim());
-    datos.set('password', payload.password);
+    if (payload.password) datos.set('password', payload.password);
+    if (payload.oauthToken) datos.set('oauth', payload.oauthToken);
     datos.set('licenciaNumero', payload.licencia.numero);
     datos.set('licenciaClase', payload.licencia.clase);
     // El formulario de registro exige aceptar los términos antes de enviar
