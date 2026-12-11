@@ -7,6 +7,7 @@ import { correoAviso } from '../../mail/plantillas';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { ArchivoSubido } from '../auth/auth.service';
 import type { UsuarioToken } from '../auth/usuario-actual.decorator';
+import { EventosService } from '../eventos/eventos.service';
 import { AvisosService, type ExtraCorreo } from '../notificaciones/avisos.service';
 import { NotificacionesService } from '../notificaciones/notificaciones.service';
 import { ProyectosService } from '../proyectos/proyectos.service';
@@ -50,6 +51,7 @@ export class AsesoriasService {
     private readonly proyectos: ProyectosService,
     private readonly notificaciones: NotificacionesService,
     private readonly avisos: AvisosService,
+    private readonly eventos: EventosService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -170,6 +172,7 @@ export class AsesoriasService {
         }
         return s;
       });
+      this.eventos.emitir([u.id, asesor.usuarioId], { temas: ['chat', 'asesorias'], datos: { conversacionId: conv.id } });
       if (asesor.usuarioId) {
         const solicitante = await this.prisma.user.findUniqueOrThrow({ where: { id: u.id }, select: { nombreCompleto: true } });
         this.avisos.avisar(
@@ -218,6 +221,7 @@ export class AsesoriasService {
       await this.notificaciones.crear(aviso, tx);
       return r;
     });
+    this.eventos.emitir([s.usuarioId, u.id], { temas: ['chat', 'asesorias'], datos: { conversacionId: s.conversacionId } });
     this.avisos.avisar(
       { ...aviso, mensaje: `${aviso.mensaje}${aceptar ? ' Ya puedes agendar una reunión en su calendario.' : ''}` },
       'asesorias',

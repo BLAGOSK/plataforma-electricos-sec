@@ -18,6 +18,11 @@ export function setToken(token: string | null): void {
   accessToken = token;
 }
 
+/** Token de acceso vigente (para el flujo de eventos en tiempo real). */
+export function obtenerToken(): string | null {
+  return accessToken;
+}
+
 /** Cabecera exigida por /auth/refresh y /auth/logout (fuerza la verificación CORS previa). */
 const CSRF = { 'X-Sec-Csrf': '1' };
 

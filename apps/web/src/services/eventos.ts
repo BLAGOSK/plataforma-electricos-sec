@@ -1,10 +1,11 @@
 /**
  * Bus de cambios mínimo: los servicios avisan cuando mutan datos y las vistas
  * que dependen de ellos (sidebar, badges, contadores) se vuelven a cargar.
- * En la Fase 2 puede alimentarse desde WebSockets/SSE sin cambiar las vistas.
+ * Con servidor, también lo alimenta el flujo de eventos en tiempo real (services/tiempoReal.ts).
  */
 import { useEffect, useState } from 'react';
 import { USE_MOCKS } from './http';
+import { tiempoRealConectado } from './tiempoReal';
 
 export type Tema = 'usuarios' | 'extensiones' | 'notificaciones' | 'proyectos' | 'contenidos' | 'asesorias' | 'chat' | 'memorias' | 'empresas';
 
@@ -34,13 +35,18 @@ export function useVersion(tema: Tema): number {
 
 /**
  * Con servidor, vuelve a cargar periódicamente las vistas del tema mientras la pestaña está visible
- * (mensajes del chat, notificaciones). En la demo no hace nada: los cambios ocurren en el navegador.
+ * (mensajes del chat, notificaciones). Es el respaldo del tiempo real: con el flujo de eventos
+ * conectado, solo consulta cada 2 minutos. En la demo no hace nada.
  */
 export function useSondeo(tema: Tema, intervaloMs: number, activo = true): void {
   useEffect(() => {
     if (USE_MOCKS || !activo) return;
+    let ultima = Date.now();
     const id = window.setInterval(() => {
-      if (document.visibilityState === 'visible') emitirCambio(tema);
+      if (document.visibilityState !== 'visible') return;
+      if (tiempoRealConectado() && Date.now() - ultima < 120_000) return;
+      ultima = Date.now();
+      emitirCambio(tema);
     }, intervaloMs);
     const alVolver = () => document.visibilityState === 'visible' && emitirCambio(tema);
     document.addEventListener('visibilitychange', alVolver);

@@ -4,6 +4,7 @@ import type { Env } from '../../config/env';
 import { MailService } from '../../mail/mail.service';
 import { correoAviso, type AdjuntoCorreo, type Correo } from '../../mail/plantillas';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EventosService, type TemaEvento } from '../eventos/eventos.service';
 import type { NuevaNotificacion } from './notificaciones.service';
 import { leerPreferencias, type Preferencias } from './preferencias';
 
@@ -18,6 +19,15 @@ const PREFERENCIA: Record<Exclude<CategoriaCorreo, 'cuenta'>, keyof Preferencias
   asesorias: 'emailAsesorias',
   extensiones: 'emailExtensiones',
   novedades: 'emailNovedades',
+};
+
+/** Vistas de la web que se recargan en tiempo real junto con la campana de notificaciones. */
+const TEMA: Record<CategoriaCorreo, TemaEvento> = {
+  cuenta: 'usuarios',
+  proyectos: 'proyectos',
+  asesorias: 'asesorias',
+  extensiones: 'extensiones',
+  novedades: 'notificaciones',
 };
 
 export interface ExtraCorreo {
@@ -36,11 +46,14 @@ export class AvisosService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
+    private readonly eventos: EventosService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
   /** Envía por correo una notificación ya creada, si el usuario lo permite. */
   avisar(n: Pick<NuevaNotificacion, 'usuarioId' | 'titulo' | 'mensaje' | 'enlace'>, categoria: CategoriaCorreo, extra: ExtraCorreo = {}): void {
+    // La notificación ya está guardada: la campana y la vista relacionada se actualizan al instante
+    this.eventos.emitir([n.usuarioId], { temas: ['notificaciones', TEMA[categoria]] });
     void this.enviarAviso(n, categoria, extra).catch((e) => this.logger.error(`Aviso por correo: ${(e as Error).message}`));
   }
 

@@ -8,6 +8,7 @@ import { AprendizajeModule } from './modules/aprendizaje/aprendizaje.module';
 import { AsesoriasModule } from './modules/asesorias/asesorias.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CatalogoModule } from './modules/catalogo/catalogo.module';
+import { EventosModule } from './modules/eventos/eventos.module';
 import { HealthModule } from './modules/health/health.module';
 import { ExtensionesModule } from './modules/extensiones/extensiones.module';
 import { MemoriasModule } from './modules/memorias/memorias.module';
@@ -28,6 +29,7 @@ import { StorageModule } from './storage/storage.module';
     // Límite general por IP; los endpoints de autenticación tienen límites más estrictos (@Throttle).
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
     HealthModule,
+    EventosModule,
     NotificacionesModule,
     AuthModule,
     UsuariosModule,

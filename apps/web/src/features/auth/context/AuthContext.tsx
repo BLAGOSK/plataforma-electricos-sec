@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { authService } from '@/services/authService';
 import { useVersion } from '@/services/eventos';
+import { detenerTiempoReal, iniciarTiempoReal } from '@/services/tiempoReal';
 import type { RegistroPayload, Usuario } from '@/types/usuario';
 import { identificarUsuario } from '@/utils/monitoreo';
 
@@ -29,6 +30,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then(setUsuario)
       .finally(() => setCargando(false));
   }, [versionUsuarios]);
+
+  // Eventos en tiempo real mientras hay sesión (solo con servidor)
+  const conSesion = !!usuario;
+  useEffect(() => {
+    if (!conSesion) return;
+    iniciarTiempoReal();
+    return detenerTiempoReal;
+  }, [conSesion]);
 
   const login = useCallback(async (identificador: string, password: string) => {
     const { usuario } = await authService.login(identificador, password);

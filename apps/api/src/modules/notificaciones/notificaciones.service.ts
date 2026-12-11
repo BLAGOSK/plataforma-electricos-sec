@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma, TipoNotificacion } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { EventosService } from '../eventos/eventos.service';
 
 export interface NuevaNotificacion {
   usuarioId: string;
@@ -14,7 +15,10 @@ const LIMITE = 50;
 
 @Injectable()
 export class NotificacionesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventos: EventosService,
+  ) {}
 
   async listar(usuarioId: string) {
     const lista = await this.prisma.notificacion.findMany({ where: { usuarioId }, orderBy: { createdAt: 'desc' }, take: LIMITE });
@@ -31,7 +35,10 @@ export class NotificacionesService {
   }
 
   /** Para otros módulos; acepta una transacción en curso. */
-  crear(n: NuevaNotificacion, tx: Prisma.TransactionClient = this.prisma) {
-    return tx.notificacion.create({ data: { ...n, enlace: n.enlace ?? null } });
+  async crear(n: NuevaNotificacion, tx?: Prisma.TransactionClient) {
+    const creada = await (tx ?? this.prisma).notificacion.create({ data: { ...n, enlace: n.enlace ?? null } });
+    // Dentro de una transacción el aviso en tiempo real lo emite quien la confirma (AvisosService/eventos)
+    if (!tx) this.eventos.emitir([n.usuarioId], { temas: ['notificaciones'] });
+    return creada;
   }
 }
