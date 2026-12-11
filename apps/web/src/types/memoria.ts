@@ -11,5 +11,10 @@ export interface MemoriaGuardada {
   proyectoNombre?: string;
   /** Edición de la normativa con que se calculó (solo cálculos guardados en el servidor). */
   versionNormativa?: string;
+  /** Empresa con la que está compartido (solo con cuentas en el servidor). */
+  organizacion?: { id: ID; nombre: string };
+  autor?: { id: ID; nombre: string };
+  /** false si es de otro miembro de la empresa (no se puede eliminar ni dejar de compartir). */
+  propia?: boolean;
   memoria: MemoriaCalculo;
 }

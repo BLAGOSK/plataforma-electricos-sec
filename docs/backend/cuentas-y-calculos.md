@@ -65,17 +65,40 @@ Reintentar no duplica: la base tiene un índice único `(usuarioId, idLocal)`.
 - `PATCH /api/usuarios/me`, `POST /api/usuarios/me/password` (cierra las demás sesiones),
   `GET/PUT /api/usuarios/me/preferencias`.
 
-## Organizaciones (preparado)
+## Empresas (organizaciones)
 
-`Organizacion` y `MiembroOrganizacion` (roles `PROPIETARIO`, `ADMINISTRADOR`, `MIEMBRO`) ya existen en el
-esquema. Un cálculo con `organizacionId` es visible para todos los miembros. Falta la interfaz para
-crear empresas e invitar usuarios.
+Pantalla **Empresas** (`/empresas`): crear la empresa, invitar por correo, aceptar invitaciones,
+cambiar roles, quitar miembros, salir y eliminar. Requiere `VITE_USE_MOCKS=false`.
+
+| Rol | Puede |
+|---|---|
+| `PROPIETARIO` | Todo, incluido eliminar la empresa y nombrar otros propietarios. |
+| `ADMINISTRADOR` | Editar nombre/RUT, invitar (miembros o administradores), cambiar el rol y quitar a miembros. |
+| `MIEMBRO` | Ver la empresa y los cálculos compartidos con ella. |
+
+- Siempre queda al menos un propietario. Quien no es miembro recibe 404 (no se revela que existe).
+- Las invitaciones se guardan por correo y vencen en 14 días: la persona las ve en **Empresas** al
+  iniciar sesión, aunque se registre después. Si ya tiene cuenta, recibe una notificación.
+- **Cálculos compartidos:** en «Cálculos guardados» se seleccionan cálculos propios → **Compartir** →
+  empresa (o «Solo yo»). Todos los miembros los ven con el nombre del autor; solo el autor puede
+  eliminarlos o dejar de compartirlos. Al salir de la empresa se deja de verlos; al eliminarla vuelven
+  a ser solo de sus autores.
+
+| Endpoint | Descripción |
+|---|---|
+| `GET/POST /api/organizaciones` | Mis empresas · crear. |
+| `GET/PATCH/DELETE /api/organizaciones/:id` | Detalle con miembros · editar · eliminar. |
+| `POST /api/organizaciones/:id/invitaciones` · `DELETE …/invitaciones/:invId` | Invitar · cancelar. |
+| `PATCH/DELETE /api/organizaciones/:id/miembros/:usuarioId` | Cambiar rol · quitar o salir. |
+| `GET /api/organizaciones/invitaciones` · `POST …/invitaciones/:invId/aceptar` · `/rechazar` | Invitaciones recibidas. |
+| `POST /api/memorias/compartir` | `{ ids, organizacionId \| null }`. |
 
 ## Pendiente
 
 - Migrar a la API los demás módulos (proyectos, solicitudes de extensiones, notificaciones…). Mientras
   tanto, con `VITE_USE_MOCKS=false` las extensiones quedan habilitadas para toda cuenta aprobada.
 - Verificación de correo, recuperación de contraseña y Google/Microsoft (OAuth).
+- Enviar por correo la invitación a una empresa (hoy se ve dentro de la plataforma).
 
 ## Pruebas
 

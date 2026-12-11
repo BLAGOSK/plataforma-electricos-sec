@@ -5,10 +5,12 @@ import { ZodPipe } from '../../common/zod.pipe';
 import { JwtGuard } from '../auth/jwt.guard';
 import { UsuarioActual, type UsuarioToken } from '../auth/usuario-actual.decorator';
 import {
+  compartirMemoriasSchema,
   crearMemoriaSchema,
   eliminarMemoriasSchema,
   filtrosMemoriasSchema,
   importarMemoriasSchema,
+  type CompartirMemoriasDto,
   type CrearMemoriaDto,
   type FiltrosMemoriasDto,
   type ImportarMemoriasDto,
@@ -45,6 +47,13 @@ export class MemoriasController {
   @ApiOperation({ summary: 'Sube a la cuenta los cálculos guardados en el navegador (idempotente por idLocal)' })
   importar(@UsuarioActual() u: UsuarioToken, @Body(new ZodPipe(importarMemoriasSchema)) datos: ImportarMemoriasDto) {
     return this.memorias.importar(u.id, datos);
+  }
+
+  @Post('compartir')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Comparte cálculos propios con una empresa (o deja de compartirlos con organizacionId null)' })
+  async compartir(@UsuarioActual() u: UsuarioToken, @Body(new ZodPipe(compartirMemoriasSchema)) d: CompartirMemoriasDto) {
+    return { actualizadas: await this.memorias.compartir(u.id, d) };
   }
 
   @Post('eliminar')

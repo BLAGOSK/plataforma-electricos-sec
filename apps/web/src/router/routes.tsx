@@ -32,6 +32,8 @@ import { ConfiguracionLayout } from '@/features/configuracion/pages/Configuracio
 import { NotificacionesPage } from '@/features/configuracion/pages/NotificacionesPage';
 import { PasswordPage } from '@/features/configuracion/pages/PasswordPage';
 import { PerfilPage } from '@/features/configuracion/pages/PerfilPage';
+import { EmpresaDetallePage } from '@/features/empresas/pages/EmpresaDetallePage';
+import { EmpresasPage } from '@/features/empresas/pages/EmpresasPage';
 import { CatalogoPage } from '@/features/extensiones/pages/CatalogoPage';
 import { ExtensionHostPage } from '@/features/extensiones/pages/ExtensionHostPage';
 import { AdminDashboardPage } from '@/features/admin/pages/AdminDashboardPage';
@@ -43,6 +45,7 @@ import { UsuarioDetallePage } from '@/features/admin/pages/UsuarioDetallePage';
 import { UsuariosPage } from '@/features/admin/pages/UsuariosPage';
 import { adminService } from '@/services/adminService';
 import { aprendizajeService } from '@/services/aprendizajeService';
+import { empresasService } from '@/services/empresasService';
 import { extensionesService } from '@/services/extensionesService';
 import { asesoriasService } from '@/services/asesoriasService';
 import { documentosService } from '@/services/documentosService';
@@ -163,6 +166,19 @@ const rutasExtensiones: RouteObject = {
   ],
 };
 
+const rutasEmpresas: RouteObject = {
+  path: 'empresas',
+  handle: h('Empresas'),
+  children: [
+    { index: true, element: <EmpresasPage /> },
+    {
+      path: ':id',
+      handle: h((p) => <AsyncCrumb key={p.id} cargar={() => empresasService.obtener(p.id!).then((e) => e.nombre)} />),
+      element: <EmpresaDetallePage />,
+    },
+  ],
+};
+
 const rutasConfiguracion: RouteObject = {
   path: 'configuracion',
   element: <ConfiguracionLayout />,
@@ -232,6 +248,7 @@ export const router = createBrowserRouter([
               rutasAprendizaje,
               rutasAsesorias,
               rutasExtensiones,
+              rutasEmpresas,
               rutasConfiguracion,
               rutasAdmin,
               { path: '*', element: <NotFoundPage /> },

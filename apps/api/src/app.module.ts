@@ -6,6 +6,7 @@ import { AdminModule } from './modules/admin/admin.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
 import { MemoriasModule } from './modules/memorias/memorias.module';
+import { OrganizacionesModule } from './modules/organizaciones/organizaciones.module';
 import { UsuariosModule } from './modules/usuarios/usuarios.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { StorageModule } from './storage/storage.module';
@@ -21,6 +22,7 @@ import { StorageModule } from './storage/storage.module';
     AuthModule,
     UsuariosModule,
     AdminModule,
+    OrganizacionesModule,
     MemoriasModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

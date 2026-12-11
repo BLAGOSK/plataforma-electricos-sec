@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 
-export type Tema = 'usuarios' | 'extensiones' | 'notificaciones' | 'proyectos' | 'contenidos' | 'asesorias' | 'chat' | 'memorias';
+export type Tema = 'usuarios' | 'extensiones' | 'notificaciones' | 'proyectos' | 'contenidos' | 'asesorias' | 'chat' | 'memorias' | 'empresas';
 
 const listeners = new Map<Tema, Set<() => void>>();
 

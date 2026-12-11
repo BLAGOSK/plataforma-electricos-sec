@@ -2,7 +2,7 @@ import { MAX_MEMORIAS_IMPORTACION, type EncabezadoInforme, type MemoriaCalculo }
 import type { MemoriaGuardada } from '@/types/memoria';
 import { emitirCambio } from './eventos';
 import { http, USE_MOCKS } from './http';
-import { clonar, delay } from './mockDelay';
+import { clonar, delay, ServiceError } from './mockDelay';
 
 /** Cálculos guardados en este navegador (antes de existir cuentas en el servidor). */
 const CLAVE_LOCAL = 'electricos:memorias-calculo:v1';
@@ -67,6 +67,9 @@ const memoriasMock = {
     escribirLocal(leerLocal().filter((m) => !set.has(m.id)));
     emitirCambio('memorias');
   },
+  async compartir(_ids: string[], _empresaId: string | null): Promise<void> {
+    throw new ServiceError('Compartir con una empresa requiere cuentas en el servidor');
+  },
   /** En modo demostración los cálculos ya están en el navegador: no hay nada que subir. */
   async migrarDesdeNavegador(): Promise<ResultadoMigracion> {
     return { importadas: 0, omitidas: 0 };
@@ -92,6 +95,10 @@ const memoriasApi: typeof memoriasMock = {
     const item = await http<MemoriaGuardada>('/memorias', { method: 'POST', body: JSON.stringify({ memoria, proyecto }) });
     emitirCambio('memorias');
     return item;
+  },
+  async compartir(ids, empresaId) {
+    await http('/memorias/compartir', { method: 'POST', body: JSON.stringify({ ids, organizacionId: empresaId }) });
+    emitirCambio('memorias');
   },
   async eliminar(ids) {
     await http('/memorias/eliminar', { method: 'POST', body: JSON.stringify({ ids }) });
