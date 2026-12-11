@@ -391,7 +391,7 @@ model ArchivoMaterial {
 
 model Extension {
   id               String               @id @default(uuid())
-  /// conductores | caida-tension | cortocircuito | alumbrado
+  /// conductores | disipacion-termica | caida-tension | cortocircuito | alumbrado
   slug             String               @unique
   nombre           String
   descripcionCorta String

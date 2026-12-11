@@ -1,6 +1,6 @@
 import type { ID, ISODate } from './common';
 
-export type ExtensionSlug = 'conductores' | 'caida-tension' | 'cortocircuito' | 'alumbrado';
+export type ExtensionSlug = 'conductores' | 'disipacion-termica' | 'caida-tension' | 'cortocircuito' | 'alumbrado';
 
 /** Estado de una extensión para un usuario concreto. */
 export type EstadoExtension = 'no_solicitada' | 'pendiente' | 'activa' | 'rechazada';

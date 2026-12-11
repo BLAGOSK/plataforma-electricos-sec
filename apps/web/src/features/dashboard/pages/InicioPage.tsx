@@ -36,7 +36,7 @@ const accesos: Acceso[] = [
   },
   {
     titulo: 'Extensiones',
-    descripcion: 'Herramientas de cálculo: conductores, caída de tensión, cortocircuito y alumbrado.',
+    descripcion: 'Herramientas de cálculo: conductores, disipación térmica de tableros, caída de tensión, cortocircuito y alumbrado.',
     to: '/extensiones',
     icon: Puzzle,
     color: 'bg-amber-50 text-amber-700',

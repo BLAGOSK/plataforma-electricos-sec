@@ -14,10 +14,12 @@ import { Alumbrado } from '../herramientas/Alumbrado';
 import { CaidaTension } from '../herramientas/CaidaTension';
 import { Conductores } from '../herramientas/Conductores';
 import { Cortocircuito } from '../herramientas/Cortocircuito';
+import { DisipacionTermica } from '../herramientas/DisipacionTermica';
 import { iconosExtension } from '../iconos';
 
 const herramientas: Record<ExtensionSlug, ComponentType<{ proyectoNombre?: string }>> = {
   conductores: Conductores,
+  'disipacion-termica': DisipacionTermica,
   'caida-tension': CaidaTension,
   cortocircuito: Cortocircuito,
   alumbrado: Alumbrado,
