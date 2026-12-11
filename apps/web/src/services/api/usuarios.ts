@@ -6,6 +6,7 @@ export interface UsuarioApi {
   nombreCompleto: string;
   rut: string;
   email: string;
+  emailVerificado: boolean;
   rol: 'ELECTRICO' | 'ADMIN' | 'ASESOR';
   estado: 'PENDIENTE' | 'APROBADO' | 'RECHAZADO' | 'SUSPENDIDO';
   licenciaSecNumero: string | null;
@@ -24,6 +25,7 @@ export function usuarioDesdeApi(u: UsuarioApi): Usuario {
     nombre: u.nombreCompleto,
     rut: u.rut,
     email: u.email,
+    emailVerificado: u.emailVerificado,
     telefono: u.telefono ?? undefined,
     comuna: u.comuna ?? undefined,
     // El rol «asesor» aún no tiene vistas propias en la web: navega como eléctrico

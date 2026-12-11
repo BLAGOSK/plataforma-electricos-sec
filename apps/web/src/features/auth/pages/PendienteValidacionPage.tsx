@@ -4,6 +4,7 @@ import { Alert, Button, ButtonLink, buttonClasses, Card, CardBody } from '@/comp
 import { StatusBadge } from '@/components/StatusBadge';
 import { cn } from '@/utils/cn';
 import { formatFecha, formatFechaHora } from '@/utils/format';
+import { CorreoSinVerificarAviso } from '../components/CorreoSinVerificarAviso';
 import { useAuth, useUsuario } from '../context/AuthContext';
 
 interface Paso {
@@ -76,6 +77,8 @@ export function PendienteValidacionPage() {
       </div>
       <h1 className="text-2xl font-bold tracking-tight text-slate-900">{encabezado.titulo}</h1>
       <p className="mt-2 text-sm text-slate-600">{encabezado.texto}</p>
+
+      <CorreoSinVerificarAviso className="mt-5" />
 
       {usuario.motivoEstado && usuario.estado !== 'pendiente' && (
         <Alert tipo={usuario.estado === 'rechazado' ? 'error' : 'alerta'} titulo="Motivo" className="mt-5">

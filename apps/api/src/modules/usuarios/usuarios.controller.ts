@@ -7,10 +7,13 @@ import type { Request, Response } from 'express';
 import { z } from 'zod';
 import { origenSolicitud } from '../../common/request';
 import { ZodPipe } from '../../common/zod.pipe';
+import { MailService } from '../../mail/mail.service';
+import { correoPasswordCambiada } from '../../mail/plantillas';
 import { PrismaService } from '../../prisma/prisma.service';
 import { emailSchema, passwordSchema } from '../auth/auth.schemas';
 import { AuthService } from '../auth/auth.service';
 import { CookieSesion } from '../auth/cookie-sesion';
+import { CorreoCuentaService } from '../auth/correo-cuenta.service';
 import { JwtGuard } from '../auth/jwt.guard';
 import { UsuarioActual, type UsuarioToken } from '../auth/usuario-actual.decorator';
 import { CON_CERTIFICADO, usuarioDto } from '../auth/usuario.dto';
@@ -81,6 +84,8 @@ export class UsuariosController {
     private readonly prisma: PrismaService,
     private readonly auth: AuthService,
     private readonly cookie: CookieSesion,
+    private readonly correoCuenta: CorreoCuentaService,
+    private readonly mail: MailService,
   ) {}
 
   @Patch()
@@ -88,11 +93,21 @@ export class UsuariosController {
   async actualizarPerfil(@UsuarioActual() u: UsuarioToken, @Body(new ZodPipe(perfilSchema)) datos: z.infer<typeof perfilSchema>) {
     const otro = await this.prisma.user.findFirst({ where: { email: datos.email, id: { not: u.id } }, select: { id: true } });
     if (otro) throw new ConflictException('El correo ya está en uso por otra cuenta');
+    const anterior = await this.prisma.user.findUniqueOrThrow({ where: { id: u.id }, select: { email: true } });
+    const cambiaCorreo = anterior.email !== datos.email;
     const actualizado = await this.prisma.user.update({
       where: { id: u.id },
-      data: { nombreCompleto: datos.nombre, email: datos.email, telefono: datos.telefono, comuna: datos.comuna },
+      data: {
+        nombreCompleto: datos.nombre,
+        email: datos.email,
+        telefono: datos.telefono,
+        comuna: datos.comuna,
+        // Un correo nuevo debe confirmarse otra vez
+        ...(cambiaCorreo ? { emailVerificadoAt: null } : {}),
+      },
       include: CON_CERTIFICADO,
     });
+    if (cambiaCorreo) void this.correoCuenta.enviarVerificacion(actualizado).catch(() => undefined);
     return usuarioDto(actualizado);
   }
 
@@ -110,6 +125,7 @@ export class UsuariosController {
     if (!(await argon2.verify(usuario.passwordHash, datos.actual).catch(() => false))) throw new UnauthorizedException('La contraseña actual no es correcta');
     const actualizado = await this.prisma.user.update({ where: { id: u.id }, data: { passwordHash: await argon2.hash(datos.nueva, { type: argon2.argon2id }) } });
     await this.auth.cerrarTodas(u.id);
+    void this.mail.enviar(actualizado.email, correoPasswordCambiada(actualizado.nombreCompleto));
     return this.cookie.responder(res, await this.auth.emitirSesion(actualizado, origenSolicitud(req)));
   }
 

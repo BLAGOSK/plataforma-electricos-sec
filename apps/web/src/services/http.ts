@@ -72,7 +72,9 @@ export async function http<T>(ruta: string, init: RequestInit = {}, reintentar =
     throw new ServiceError('No se pudo conectar con el servidor. Revisa tu conexión a internet.', 0);
   }
   // Token de acceso vencido: se renueva una vez y se repite la solicitud
-  if (res.status === 401 && reintentar && !ruta.startsWith('/auth/') && (await refrescarSesion())) {
+  // (los endpoints de autenticación públicos no se reintentan)
+  const autenticada = !ruta.startsWith('/auth/') || ruta === '/auth/reenviar-verificacion';
+  if (res.status === 401 && reintentar && autenticada && (await refrescarSesion())) {
     return http<T>(ruta, init, false);
   }
   if (!res.ok) throw await errorDe(res);

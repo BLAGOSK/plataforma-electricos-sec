@@ -5,6 +5,7 @@ import type { Env } from '../../config/env';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { CookieSesion } from './cookie-sesion';
+import { CorreoCuentaService } from './correo-cuenta.service';
 import { JwtGuard } from './jwt.guard';
 
 /** Global: JwtGuard y AuthService se usan desde los demás módulos. */
@@ -21,7 +22,7 @@ import { JwtGuard } from './jwt.guard';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtGuard, CookieSesion],
-  exports: [AuthService, JwtGuard, CookieSesion, JwtModule],
+  providers: [AuthService, JwtGuard, CookieSesion, CorreoCuentaService],
+  exports: [AuthService, JwtGuard, CookieSesion, CorreoCuentaService, JwtModule],
 })
 export class AuthModule {}

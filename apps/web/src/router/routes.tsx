@@ -5,7 +5,10 @@ import { NotFoundPage } from '@/components/NotFoundPage';
 import { RouteError } from '@/components/RouteError';
 import { LoginPage } from '@/features/auth/pages/LoginPage';
 import { PendienteValidacionPage } from '@/features/auth/pages/PendienteValidacionPage';
+import { RecuperarPasswordPage } from '@/features/auth/pages/RecuperarPasswordPage';
 import { RegistroPage } from '@/features/auth/pages/RegistroPage';
+import { RestablecerPasswordPage } from '@/features/auth/pages/RestablecerPasswordPage';
+import { VerificarCorreoPage } from '@/features/auth/pages/VerificarCorreoPage';
 import { InicioPage } from '@/features/dashboard/pages/InicioPage';
 import { ApoyoTab } from '@/features/proyectos/components/tabs/ApoyoTab';
 import { ControlDocumentalTab } from '@/features/proyectos/components/tabs/ControlDocumentalTab';
@@ -228,8 +231,17 @@ export const router = createBrowserRouter([
             children: [
               { path: '/login', element: <LoginPage /> },
               { path: '/registro', element: <RegistroPage /> },
+              { path: '/recuperar', element: <RecuperarPasswordPage /> },
             ],
           },
+        ],
+      },
+      // Enlaces de los correos: funcionan con o sin sesión iniciada
+      {
+        element: <AuthLayout />,
+        children: [
+          { path: '/restablecer', element: <RestablecerPasswordPage /> },
+          { path: '/verificar-correo', element: <VerificarCorreoPage /> },
         ],
       },
       {

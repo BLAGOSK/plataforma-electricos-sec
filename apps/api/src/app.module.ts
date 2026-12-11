@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ConfigModule } from './config/config.module';
+import { MailModule } from './mail/mail.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { AprendizajeModule } from './modules/aprendizaje/aprendizaje.module';
 import { AsesoriasModule } from './modules/asesorias/asesorias.module';
@@ -23,6 +24,7 @@ import { StorageModule } from './storage/storage.module';
     ConfigModule,
     PrismaModule,
     StorageModule,
+    MailModule,
     // Límite general por IP; los endpoints de autenticación tienen límites más estrictos (@Throttle).
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
     HealthModule,

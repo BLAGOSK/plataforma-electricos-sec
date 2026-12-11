@@ -1,20 +1,24 @@
-import { Body, Controller, Get, HttpCode, Post, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, HttpCode, Post, Req, Res, ServiceUnavailableException, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
+import { z } from 'zod';
 import { origenSolicitud } from '../../common/request';
 import { ZodPipe } from '../../common/zod.pipe';
 import { PrismaService } from '../../prisma/prisma.service';
-import { loginSchema, registroSchema, type LoginDto, type RegistroDto } from './auth.schemas';
+import { loginSchema, recuperarSchema, registroSchema, restablecerSchema, verificarCorreoSchema, type LoginDto, type RegistroDto } from './auth.schemas';
 import { AuthService, type ArchivoSubido } from './auth.service';
 import { CookieSesion } from './cookie-sesion';
+import { CorreoCuentaService } from './correo-cuenta.service';
 import { JwtGuard, PermitirNoAprobado } from './jwt.guard';
 import { UsuarioActual, type UsuarioToken } from './usuario-actual.decorator';
 import { CON_CERTIFICADO, usuarioDto } from './usuario.dto';
 
 /** Límite de intentos por IP en los endpoints sensibles (por minuto). */
 const LIMITE = { default: { limit: 10, ttl: 60_000 } };
+/** Envío de correos: más estricto para no usarse como spam. */
+const LIMITE_CORREO = { default: { limit: 5, ttl: 60_000 } };
 
 @ApiTags('autenticación')
 @Controller('auth')
@@ -23,6 +27,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly prisma: PrismaService,
     private readonly cookie: CookieSesion,
+    private readonly correoCuenta: CorreoCuentaService,
   ) {}
 
   @Post('registro')
@@ -36,7 +41,9 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return this.cookie.responder(res, await this.auth.registrar(datos, certificado, origenSolicitud(req)));
+    const sesion = await this.auth.registrar(datos, certificado, origenSolicitud(req));
+    void this.correoCuenta.enviarVerificacion({ id: sesion.usuario.id, email: sesion.usuario.email, nombreCompleto: sesion.usuario.nombreCompleto }).catch(() => undefined);
+    return this.cookie.responder(res, sesion);
   }
 
   @Post('login')
@@ -79,4 +86,42 @@ export class AuthController {
     return usuarioDto(await this.prisma.user.findUniqueOrThrow({ where: { id: u.id }, include: CON_CERTIFICADO }));
   }
 
+  @Post('recuperar')
+  @HttpCode(204)
+  @Throttle(LIMITE_CORREO)
+  @ApiOperation({ summary: 'Envía un enlace para restablecer la contraseña (responde igual exista o no la cuenta)' })
+  recuperar(@Body(new ZodPipe(recuperarSchema)) { email }: z.infer<typeof recuperarSchema>) {
+    this.correoCuenta.solicitarRecuperacion(email);
+  }
+
+  @Post('restablecer')
+  @HttpCode(204)
+  @Throttle(LIMITE)
+  @ApiOperation({ summary: 'Define una contraseña nueva con el enlace recibido por correo y cierra todas las sesiones' })
+  async restablecer(@Body(new ZodPipe(restablecerSchema)) { token, password }: z.infer<typeof restablecerSchema>) {
+    await this.correoCuenta.restablecer(token, password);
+  }
+
+  @Post('verificar-correo')
+  @HttpCode(200)
+  @Throttle(LIMITE)
+  @ApiOperation({ summary: 'Confirma el correo con el enlace recibido' })
+  verificarCorreo(@Body(new ZodPipe(verificarCorreoSchema)) { token }: z.infer<typeof verificarCorreoSchema>) {
+    return this.correoCuenta.verificar(token);
+  }
+
+  @Post('reenviar-verificacion')
+  @HttpCode(204)
+  @UseGuards(JwtGuard)
+  @PermitirNoAprobado()
+  @Throttle(LIMITE_CORREO)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Reenvía el enlace de verificación al correo del usuario en sesión' })
+  async reenviarVerificacion(@UsuarioActual() u: UsuarioToken) {
+    const usuario = await this.prisma.user.findUniqueOrThrow({ where: { id: u.id } });
+    if (usuario.emailVerificadoAt) throw new BadRequestException('Tu correo ya está verificado');
+    if (!(await this.correoCuenta.enviarVerificacion(usuario))) {
+      throw new ServiceUnavailableException('No pudimos enviar el correo. Inténtalo de nuevo en unos minutos');
+    }
+  }
 }

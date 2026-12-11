@@ -17,6 +17,8 @@ export interface Usuario {
   nombre: string;
   rut: string;
   email: string;
+  /** false = el correo aún no se confirma con el enlace enviado (ausente = verificado). */
+  emailVerificado?: boolean;
   telefono?: string;
   comuna?: string;
   rol: Rol;

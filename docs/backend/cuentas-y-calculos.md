@@ -15,7 +15,11 @@ defecto (`true`) la maqueta sigue funcionando con datos simulados en el navegado
 | `POST /api/auth/login` | RUT o correo + contraseña. |
 | `POST /api/auth/refresh` | Renueva la sesión con la cookie de refresco (rota el token). |
 | `POST /api/auth/logout` | Cierra la sesión de este equipo. |
-| `GET /api/auth/me` | Usuario en sesión. |
+| `GET /api/auth/me` | Usuario en sesión (incluye `emailVerificado`). |
+| `POST /api/auth/recuperar` | `{ email }`. Envía el enlace para restablecer la contraseña; responde `204` exista o no la cuenta. |
+| `POST /api/auth/restablecer` | `{ token, password }`. Cambia la contraseña y cierra todas las sesiones. |
+| `POST /api/auth/verificar-correo` | `{ token }`. Confirma el correo del enlace recibido. |
+| `POST /api/auth/reenviar-verificacion` | Reenvía el enlace de verificación (con sesión, aunque la cuenta esté pendiente). |
 
 - Contraseñas con **argon2id**; política de `packages/shared/src/password.ts`.
 - **Token de acceso** JWT HS256 de 15 min (`JWT_ACCESS_TTL_SEG`), solo en memoria del navegador.
@@ -28,6 +32,23 @@ defecto (`true`) la maqueta sigue funcionando con datos simulados en el navegado
 - El estado de la cuenta se lee en cada solicitud: suspender o rechazar corta el acceso de inmediato
   y revoca sus sesiones. Solo las cuentas `APROBADO` usan las extensiones.
 - El administrador valida cuentas en `GET/PATCH /api/admin/usuarios…` (queda en `AuditLog`).
+
+### Correo, recuperación y verificación
+
+- `MailService` (global, `src/mail`) envía por SMTP con `nodemailer` usando `SMTP_*` y `MAIL_FROM`.
+  En desarrollo, **Mailpit** (`npm run infra:up`) recibe todo en <http://localhost:8025>. Un fallo de
+  envío se registra y no interrumpe la operación. Plantillas en español (HTML + texto) en
+  `src/mail/plantillas.ts`; el texto variable se escapa.
+- **Recuperar contraseña** (`/recuperar` → correo → `/restablecer?token=…`): enlace de un solo uso
+  que vence en 60 min; pedir otro invalida el anterior. Al usarlo se cambia la contraseña, se cierran
+  todas las sesiones, el correo queda verificado y se avisa por correo del cambio. Límite: 5/min por IP.
+- **Verificar correo** (`/verificar-correo?token=…`): se envía al registrarse y al cambiar el correo
+  en el perfil (que vuelve a quedar sin verificar). Vence en 48 h; si el usuario cambió su correo
+  después de recibirlo, el enlace ya no sirve. No bloquea el ingreso: la web muestra un aviso con
+  **Reenviar** hasta confirmarlo. Las cuentas anteriores a esta función y las del seed quedan verificadas.
+- Solo se guarda el SHA-256 de cada token (`PasswordResetToken`, `VerificacionEmail`).
+- Cambiar la contraseña desde **Configuración** también envía el aviso por correo.
+- Con datos simulados no se envían correos: las pantallas muestran el enlace de demostración.
 
 ## Cálculos guardados (`MemoriaCalculo`)
 
@@ -183,7 +204,7 @@ los **videos con material descargable**, las **solicitudes de extensiones**, la 
 
 ## Pendiente
 
-- Verificación de correo, recuperación de contraseña y Google/Microsoft (OAuth).
+- Ingreso con Google/Microsoft (OAuth).
 - Enviar por correo la invitación a una empresa (hoy se ve dentro de la plataforma).
 - Que el asesor edite su propio perfil y horario (hoy lo hace el administrador); recordatorios por
   correo y `.ics`; chat en tiempo real con WebSockets (hoy por consulta periódica).
@@ -191,7 +212,7 @@ los **videos con material descargable**, las **solicitudes de extensiones**, la 
 ## Pruebas
 
 `npm run test:e2e` (requiere PostgreSQL con `DATABASE_URL` de `apps/api/.env`, migraciones aplicadas)
-recorre registro, aprobación, login en dos equipos, guardar/importar/eliminar, aislamiento entre
+recorre registro, recuperación de contraseña, verificación de correo, aprobación, login en dos equipos, guardar/importar/eliminar, aislamiento entre
 usuarios, rotación del token de refresco, empresas, proyectos con documentos y el flujo completo de
 asesorías (solicitud → chat → reunión → reseña), biblioteca, videos, solicitudes de extensiones y métricas. `agenda.spec.ts` prueba el cálculo de bloques y la
 conversión de horario chileno.

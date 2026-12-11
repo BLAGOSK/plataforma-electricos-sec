@@ -76,7 +76,7 @@ async function seedAdmin() {
   const admin = await prisma.user.upsert({
     where: { email },
     update: datos,
-    create: { ...datos, email, consentimientoAt: new Date(), consentimientoVersion: VERSION_CONSENTIMIENTO, estadoActualizadoAt: new Date() },
+    create: { ...datos, email, consentimientoAt: new Date(), consentimientoVersion: VERSION_CONSENTIMIENTO, emailVerificadoAt: new Date(), estadoActualizadoAt: new Date() },
   });
   console.log(`✔ Admin: ${admin.email}`);
   return admin;
@@ -200,6 +200,7 @@ async function seedDemo(adminId: string) {
         estadoActualizadoAt: resuelto ? haceDias(30) : null,
         consentimientoAt: haceDias(60),
         consentimientoVersion: VERSION_CONSENTIMIENTO,
+        emailVerificadoAt: new Date(),
         createdAt: u.estado === 'PENDIENTE' ? haceDias(1) : haceDias(90),
         certificados: {
           create: { ...certificado, validadoPorId: u.estado === 'APROBADO' ? adminId : null, validadoAt: u.estado === 'APROBADO' ? haceDias(30) : null },
@@ -331,6 +332,7 @@ async function seedAsesores() {
       estadoActualizadoAt: haceDias(120),
       consentimientoAt: haceDias(120),
       consentimientoVersion: VERSION_CONSENTIMIENTO,
+      emailVerificadoAt: haceDias(120),
     },
   });
   const tipos = await prisma.tipoTE.findMany({ select: { id: true, codigo: true } });

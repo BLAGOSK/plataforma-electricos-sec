@@ -6,6 +6,7 @@ export interface UsuarioDto {
   nombreCompleto: string;
   rut: string;
   email: string;
+  emailVerificado: boolean;
   rol: User['rol'];
   estado: User['estado'];
   licenciaSecNumero: string | null;
@@ -25,6 +26,7 @@ export function usuarioDto(u: User & { certificados?: CertificadoSec[] }, urlCer
     nombreCompleto: u.nombreCompleto,
     rut: u.rut,
     email: u.email,
+    emailVerificado: u.emailVerificadoAt !== null,
     rol: u.rol,
     estado: u.estado,
     licenciaSecNumero: u.licenciaSecNumero,
