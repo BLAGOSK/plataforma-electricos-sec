@@ -1,0 +1,124 @@
+# Entorno de PRODUCCIÓN o STAGING en un servidor con Docker.
+#
+#   cp deploy/ejemplo.env deploy/produccion.env     # completar los valores
+#   docker compose -f docker-compose.prod.yml --env-file deploy/produccion.env -p electricos up -d --build
+#
+# Staging en el mismo servidor u otro: otro archivo de variables y otro nombre de proyecto
+#   docker compose -f docker-compose.prod.yml --env-file deploy/staging.env -p electricos-staging up -d --build
+#
+# Ver docs/despliegue.md (requisitos, respaldos, monitoreo y actualización).
+
+name: electricos
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: electricos
+      POSTGRES_USER: electricos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U electricos -d electricos"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://electricos:${POSTGRES_PASSWORD}@postgres:5432/electricos?schema=public
+      WEB_URL: https://${DOMINIO:?Define DOMINIO}
+      COOKIE_SECURE: "true"
+      TRUST_PROXY: "true"
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?Define JWT_ACCESS_SECRET}
+      JWT_ACCESS_TTL_SEG: ${JWT_ACCESS_TTL_SEG:-900}
+      REFRESH_TTL_DIAS: ${REFRESH_TTL_DIAS:-7}
+      ZONA_HORARIA: ${ZONA_HORARIA:-America/Santiago}
+      VIDEO_URL_BASE: ${VIDEO_URL_BASE-https://meet.jit.si}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:?Define S3_BUCKET}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Define S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Define S3_SECRET_KEY}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
+      S3_CREAR_BUCKET: "false"
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-50}
+      SMTP_HOST: ${SMTP_HOST:?Define SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      MAIL_FROM: ${MAIL_FROM:?Define MAIL_FROM}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENTORNO: ${SENTRY_ENTORNO:-}
+      SENTRY_MUESTREO_TRAZAS: ${SENTRY_MUESTREO_TRAZAS:-0}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_URL: /api
+        VITE_USE_MOCKS: "false"
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+        VITE_SENTRY_ENTORNO: ${SENTRY_ENTORNO:-}
+    restart: unless-stopped
+    depends_on:
+      - api
+
+  # HTTPS automático y proxy inverso (único servicio expuesto)
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMINIO: ${DOMINIO}
+    ports:
+      - "${PUERTO_HTTP:-80}:80"
+      - "${PUERTO_HTTPS:-443}:443"
+      - "${PUERTO_HTTPS:-443}:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+      - web
+
+  # Respaldo diario de la base de datos (ver deploy/respaldo/respaldar.sh)
+  respaldo:
+    build: deploy/respaldo
+    restart: unless-stopped
+    environment:
+      TZ: ${ZONA_HORARIA:-America/Santiago}
+      PGHOST: postgres
+      PGUSER: electricos
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: electricos
+      RESPALDO_HORA: ${RESPALDO_HORA:-03:00}
+      RESPALDO_DIAS: ${RESPALDO_DIAS:-14}
+      RESPALDO_S3_BUCKET: ${RESPALDO_S3_BUCKET:-}
+      RESPALDO_S3_ENDPOINT: ${RESPALDO_S3_ENDPOINT:-}
+      AWS_ACCESS_KEY_ID: ${RESPALDO_S3_ACCESS_KEY:-}
+      AWS_SECRET_ACCESS_KEY: ${RESPALDO_S3_SECRET_KEY:-}
+      AWS_DEFAULT_REGION: ${RESPALDO_S3_REGION:-us-east-1}
+    volumes:
+      - ${RESPALDO_DIR:-./respaldos}:/respaldos
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  caddy-data:
+  caddy-config:

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { authService } from '@/services/authService';
 import { useVersion } from '@/services/eventos';
 import type { RegistroPayload, Usuario } from '@/types/usuario';
+import { identificarUsuario } from '@/utils/monitoreo';
 
 interface AuthContextValue {
   usuario: Usuario | null;
@@ -45,6 +46,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUsuario(nuevo);
     return nuevo;
   }, []);
+
+  // Los errores reportados al monitoreo se asocian al id del usuario (sin otros datos)
+  const usuarioId = usuario?.id ?? null;
+  useEffect(() => identificarUsuario(usuarioId), [usuarioId]);
 
   const value = useMemo<AuthContextValue>(
     () => ({ usuario, cargando, esAdmin: usuario?.rol === 'admin', login, logout, registrar, setUsuario }),
