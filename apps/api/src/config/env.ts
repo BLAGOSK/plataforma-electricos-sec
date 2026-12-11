@@ -59,6 +59,13 @@ export const envSchema = z.object({
   SMTP_PASS: opcional(z.string()),
   SMTP_SECURE: booleano.default('false'),
   MAIL_FROM: z.string().default('Plataforma Eléctricos SEC <no-responder@electricos-sec.local>'),
+
+  /** Monitoreo de errores (Sentry o compatible). Vacío = desactivado. */
+  SENTRY_DSN: opcional(z.string().url()),
+  /** Nombre del entorno en el monitoreo (produccion, staging…). Por defecto NODE_ENV. */
+  SENTRY_ENTORNO: opcional(z.string().min(1)),
+  /** Fracción de solicitudes con trazas de rendimiento (0 = ninguna). */
+  SENTRY_MUESTREO_TRAZAS: z.coerce.number().min(0).max(1).default(0),
 });
 
 export type Env = z.infer<typeof envSchema>;
