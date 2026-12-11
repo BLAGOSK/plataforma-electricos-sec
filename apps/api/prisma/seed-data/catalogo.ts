@@ -1,6 +1,7 @@
 /**
  * Contenido de ejemplo del catálogo: tipos TE, normativa, material de apoyo y extensiones.
  * CONTENIDO REFERENCIAL A VALIDAR contra las publicaciones oficiales de la SEC.
+ * Nombres de los formularios TE y títulos de los pliegos RIC tomados de fuentes públicas: ver docs/contenido/fuentes-sec.md.
  */
 import type { CategoriaDocumento, CategoriaMaterial, CategoriaNormativa } from '@prisma/client';
 
@@ -20,24 +21,27 @@ export interface SeedTipoTE {
 export const tiposTE: SeedTipoTE[] = [
   {
     codigo: 'TE1',
-    nombre: 'Instalación de consumo en baja tensión',
-    descripcion: 'Declaración de instalaciones interiores de consumo en baja tensión: viviendas, locales comerciales, oficinas y pequeñas industrias.',
+    nombre: 'Declaración de instalación eléctrica interior',
+    descripcion:
+      'Declaración de instalaciones eléctricas interiores de consumo (viviendas, locales comerciales, oficinas e industrias), incluidas las alimentadas en media tensión con subestación particular. Se ingresa en e-Declarador; sin costo y con respuesta de la SEC en 10 días hábiles.',
     activo: true,
     documentos: [
       { nombre: 'Plano de planta de la instalación', categoria: 'PLANO', obligatorio: true, descripcion: 'Ubicación de tableros, circuitos, enchufes y alumbrado.' },
-      { nombre: 'Diagrama unilineal', categoria: 'PLANO', obligatorio: true },
+      { nombre: 'Diagrama unilineal', categoria: 'PLANO', obligatorio: true, descripcion: 'En instalaciones con subestación, incluye el lado de media tensión.' },
       { nombre: 'Cuadro de cargas', categoria: 'TABLA', obligatorio: true },
-      { nombre: 'Memoria de cálculo', categoria: 'MEMORIA_CALCULO', obligatorio: true, descripcion: 'Dimensionamiento de alimentadores, protecciones y caída de tensión.' },
+      { nombre: 'Memoria explicativa y de cálculo', categoria: 'MEMORIA_CALCULO', obligatorio: true, descripcion: 'Descripción de la obra y dimensionamiento de alimentadores, protecciones, caída de tensión y puesta a tierra.' },
       { nombre: 'Fotografías del tablero y empalme', categoria: 'FOTOGRAFIA', obligatorio: true },
       { nombre: 'Medición de resistencia de puesta a tierra', categoria: 'CERTIFICADO', obligatorio: false },
+      { nombre: 'Antecedentes de la subestación', categoria: 'CERTIFICADO', obligatorio: false, descripcion: 'Solo con alimentación en media tensión: protocolos del transformador y medición de la malla de tierra.' },
     ],
     guia: [
       { titulo: 'Reúne los antecedentes del proyecto', descripcion: 'Datos del propietario, dirección exacta, número de cliente de la distribuidora y potencia a declarar.' },
       { titulo: 'Elabora planos y cuadro de cargas', descripcion: 'Plano de planta, diagrama unilineal y cuadro de cargas por circuito, con simbología normalizada.', ric: ['18'] },
-      { titulo: 'Redacta la memoria de cálculo', descripcion: 'Justifica secciones de conductores, protecciones, caída de tensión y puesta a tierra.', ric: ['03', '04', '05'] },
+      { titulo: 'Redacta la memoria explicativa', descripcion: 'Justifica secciones de conductores, protecciones, caída de tensión y puesta a tierra.', ric: ['03', '04', '05'] },
+      { titulo: 'Subestación, si corresponde', descripcion: 'Con alimentación en media tensión, diseña la subestación o sala eléctrica y reúne sus protocolos de ensayo.', ric: ['13'] },
       { titulo: 'Realiza inspección y mediciones', descripcion: 'Verifica continuidad, aislación y resistencia de puesta a tierra. Registra fotografías.', ric: ['06', '19'] },
-      { titulo: 'Ingresa la declaración en el portal SEC', descripcion: 'Completa el formulario TE1 en línea y adjunta los documentos en los formatos exigidos.' },
-      { titulo: 'Seguimiento y respuesta a observaciones', descripcion: 'Atiende las observaciones de la SEC y guarda el comprobante de la declaración.' },
+      { titulo: 'Ingresa la declaración en e-Declarador', descripcion: 'Completa el formulario TE1 con tu clave de instalador y adjunta planos, memoria y los documentos que pida el sistema.' },
+      { titulo: 'Seguimiento y respuesta a observaciones', descripcion: 'La SEC responde en 10 días hábiles. Atiende sus observaciones y guarda el comprobante de la declaración.' },
     ],
     requisitos: [
       'Licencia SEC vigente acorde a la potencia y tipo de instalación',
@@ -46,69 +50,69 @@ export const tiposTE: SeedTipoTE[] = [
       'Puesta a tierra de protección medida y registrada',
       'Documentos en formato PDF legible',
     ],
-    ric: ['02', '03', '04', '05', '06', '10', '18', '19'],
+    ric: ['02', '03', '04', '05', '06', '10', '13', '18', '19'],
   },
   {
     codigo: 'TE2',
-    nombre: 'Instalación de consumo en media tensión',
-    descripcion: 'Declaración de instalaciones de consumo alimentadas en media tensión, incluyendo subestaciones particulares y salas eléctricas.',
-    activo: true,
-    documentos: [
-      { nombre: 'Plano de planta y disposición de equipos', categoria: 'PLANO', obligatorio: true },
-      { nombre: 'Diagrama unilineal MT/BT', categoria: 'PLANO', obligatorio: true },
-      { nombre: 'Memoria de cálculo de subestación', categoria: 'MEMORIA_CALCULO', obligatorio: true },
-      { nombre: 'Estudio de coordinación de protecciones', categoria: 'MEMORIA_CALCULO', obligatorio: true },
-      { nombre: 'Certificado de ensayo del transformador', categoria: 'CERTIFICADO', obligatorio: true },
-      { nombre: 'Medición de malla de puesta a tierra', categoria: 'CERTIFICADO', obligatorio: true },
-      { nombre: 'Fotografías de la subestación', categoria: 'FOTOGRAFIA', obligatorio: true },
-    ],
-    guia: [
-      { titulo: 'Factibilidad con la distribuidora', descripcion: 'Solicita la factibilidad de suministro en media tensión y define el punto de conexión.' },
-      { titulo: 'Diseño de la subestación', descripcion: 'Dimensiona transformador, celdas, protecciones y malla de tierra.', ric: ['13', '14'] },
-      { titulo: 'Estudio de protecciones', descripcion: 'Coordina las protecciones MT/BT y verifica niveles de cortocircuito.', ric: ['14'] },
-      { titulo: 'Ensayos y mediciones', descripcion: 'Ensayos del transformador, medición de malla y pruebas de equipos.', ric: ['06', '19'] },
-      { titulo: 'Declaración TE2 en el portal SEC', descripcion: 'Adjunta planos, memorias y certificados de ensayo.', ric: ['18'] },
-    ],
-    requisitos: ['Licencia clase A vigente', 'Factibilidad de la empresa distribuidora', 'Certificados de ensayo de equipos MT', 'Señalética de seguridad en sala eléctrica'],
-    ric: ['06', '13', '14', '18', '19'],
-  },
-  {
-    codigo: 'TE3',
-    nombre: 'Instalación de alumbrado público',
-    descripcion: 'Declaración de proyectos de alumbrado público y alumbrado de espacios exteriores.',
+    nombre: 'Puesta en servicio de obras de alumbrado público',
+    descripcion: 'Declaración de puesta en servicio de obras de alumbrado público. Se ingresa en e-Declarador; sin costo y con respuesta de la SEC en 10 días hábiles.',
     activo: true,
     documentos: [
       { nombre: 'Plano de ubicación de luminarias', categoria: 'PLANO', obligatorio: true },
-      { nombre: 'Cálculo lumínico', categoria: 'MEMORIA_CALCULO', obligatorio: true },
+      { nombre: 'Memoria explicativa y cálculo lumínico', categoria: 'MEMORIA_CALCULO', obligatorio: true },
       { nombre: 'Cuadro de cargas por circuito', categoria: 'TABLA', obligatorio: true },
       { nombre: 'Certificados de luminarias', categoria: 'CERTIFICADO', obligatorio: true },
     ],
     guia: [
       { titulo: 'Levantamiento del área', descripcion: 'Define vías, clases de iluminación y postación existente.' },
-      { titulo: 'Cálculo lumínico', descripcion: 'Determina luminarias, alturas e interdistancias para cumplir los niveles requeridos.', ric: ['11'] },
+      { titulo: 'Cálculo lumínico', descripcion: 'Determina luminarias, alturas e interdistancias para cumplir los niveles requeridos.' },
       { titulo: 'Diseño eléctrico', descripcion: 'Circuitos, protecciones, control y medida.', ric: ['04'] },
-      { titulo: 'Declaración TE3', descripcion: 'Ingresa la declaración con planos, cálculo y certificados.', ric: ['18'] },
+      { titulo: 'Declaración TE2 en e-Declarador', descripcion: 'Ingresa la declaración con planos, memoria y certificados.', ric: ['18'] },
     ],
     requisitos: ['Luminarias con certificación vigente', 'Cálculo lumínico con software reconocido', 'Autorización municipal cuando corresponda'],
-    ric: ['04', '11', '18'],
+    ric: ['04', '18'],
+  },
+  {
+    codigo: 'TE3',
+    nombre: 'Declaración de instalación de cerco eléctrico',
+    descripcion: 'Comunicación de puesta en servicio de cercos eléctricos. Se ingresa en e-Declarador; sin costo y con respuesta de la SEC en 10 días hábiles.',
+    activo: true,
+    documentos: [
+      { nombre: 'Plano de ubicación del cerco', categoria: 'PLANO', obligatorio: true, descripcion: 'Trazado del cerco, energizador, puesta a tierra y letreros de advertencia.' },
+      { nombre: 'Memoria explicativa', categoria: 'MEMORIA_CALCULO', obligatorio: true },
+      { nombre: 'Certificado del energizador', categoria: 'CERTIFICADO', obligatorio: true },
+      { nombre: 'Fotografías de la instalación', categoria: 'FOTOGRAFIA', obligatorio: true, descripcion: 'Energizador, aisladores, puesta a tierra y letreros.' },
+    ],
+    guia: [
+      { titulo: 'Levantamiento del perímetro', descripcion: 'Define el trazado, la altura y la distancia a zonas de tránsito.' },
+      { titulo: 'Diseño e instalación', descripcion: 'Selecciona el energizador, la puesta a tierra y la señalética de advertencia.', ric: ['06'] },
+      { titulo: 'Declaración TE3 en e-Declarador', descripcion: 'Ingresa la declaración con plano, memoria, certificado y fotografías.', ric: ['18'] },
+    ],
+    requisitos: ['Energizador con certificación vigente', 'Letreros de advertencia a lo largo del cerco', 'Puesta a tierra propia del energizador'],
+    ric: ['06', '18'],
   },
   {
     codigo: 'TE4',
-    nombre: 'Equipamiento de generación (autoconsumo)',
-    descripcion: 'Comunicación de puesta en servicio de equipamiento de generación conectado a la red de distribución, como sistemas fotovoltaicos de autoconsumo.',
+    nombre: 'Puesta en servicio de generadoras residenciales',
+    descripcion:
+      'Comunicación de puesta en servicio de equipamiento de generación conectado a la red de distribución (generación distribuida para autoconsumo, por ejemplo fotovoltaica), previa solicitud de conexión a la distribuidora.',
     activo: true,
     documentos: [
-      { nombre: 'Diagrama unilineal del sistema de generación', categoria: 'PLANO', obligatorio: true },
-      { nombre: 'Memoria explicativa y de cálculo', categoria: 'MEMORIA_CALCULO', obligatorio: true },
-      { nombre: 'Certificados de inversores y paneles', categoria: 'CERTIFICADO', obligatorio: true },
+      { nombre: 'Formulario de solicitud de conexión', categoria: 'OTRO', obligatorio: true, descripcion: 'Solicitud de conexión enviada a la empresa distribuidora.' },
+      { nombre: 'Formulario de respuesta de conexión', categoria: 'OTRO', obligatorio: true, descripcion: 'Respuesta de la distribuidora a la solicitud de conexión.' },
+      { nombre: 'Diagrama unilineal del sistema de generación', categoria: 'PLANO', obligatorio: true, descripcion: 'Planos de la instalación de generación.' },
+      { nombre: 'Declaración del propietario', categoria: 'OTRO', obligatorio: true },
       { nombre: 'Fotografías de la instalación', categoria: 'FOTOGRAFIA', obligatorio: true },
-      { nombre: 'Protocolo de pruebas', categoria: 'CERTIFICADO', obligatorio: true },
+      { nombre: 'Memoria explicativa', categoria: 'MEMORIA_CALCULO', obligatorio: false, descripcion: 'Cuando la SEC la exija según la instalación.' },
+      { nombre: 'Memoria de cálculo estructural', categoria: 'MEMORIA_CALCULO', obligatorio: false, descripcion: 'Cuando corresponda por la estructura de montaje.' },
+      { nombre: 'Protocolo de pruebas', categoria: 'CERTIFICADO', obligatorio: false, descripcion: 'Informe de ensayos de la unidad de generación.' },
+      { nombre: 'Lista de autoverificación', categoria: 'OTRO', obligatorio: false },
     ],
     guia: [
-      { titulo: 'Solicitud de conexión a la distribuidora', descripcion: 'Envía la solicitud de información y conexión con la capacidad a instalar.' },
+      { titulo: 'Solicitud de conexión a la distribuidora', descripcion: 'Envía la solicitud de información y conexión con la capacidad a instalar y guarda la respuesta.' },
       { titulo: 'Diseño del sistema', descripcion: 'Dimensiona arreglo fotovoltaico, inversor, protecciones CC/CA y puesta a tierra.', ric: ['09', '05', '06'] },
-      { titulo: 'Instalación y pruebas', descripcion: 'Ejecuta la instalación y realiza el protocolo de pruebas.', ric: ['19'] },
-      { titulo: 'Comunicación TE4 a la SEC', descripcion: 'Declara la puesta en servicio adjuntando certificados y fotografías.', ric: ['18'] },
+      { titulo: 'Instalación y pruebas', descripcion: 'Ejecuta la instalación, realiza las pruebas y completa la lista de autoverificación.', ric: ['19'] },
+      { titulo: 'Comunicación TE4 a la SEC', descripcion: 'Declara la puesta en servicio adjuntando formularios de conexión, planos, declaración del propietario y fotografías.', ric: ['18'] },
       { titulo: 'Notificación a la distribuidora', descripcion: 'Coordina el cambio de medidor y la conexión definitiva.' },
     ],
     requisitos: [
@@ -122,18 +126,23 @@ export const tiposTE: SeedTipoTE[] = [
   {
     codigo: 'TE6',
     nombre: 'Infraestructura de recarga de vehículos eléctricos',
-    descripcion: 'Declaración de instalaciones de cargadores para vehículos eléctricos en recintos residenciales o comerciales.',
+    descripcion:
+      'Comunicación de energización de infraestructura para la carga de vehículos eléctricos (Res. Ex. SEC N°26.339 de 2018). Las conexiones en media tensión solo las puede declarar un instalador clase A.',
     activo: false,
     documentos: [
-      { nombre: 'Plano de ubicación de cargadores', categoria: 'PLANO', obligatorio: true },
-      { nombre: 'Memoria de cálculo del alimentador', categoria: 'MEMORIA_CALCULO', obligatorio: true },
-      { nombre: 'Certificado del cargador', categoria: 'CERTIFICADO', obligatorio: true },
+      { nombre: 'Planos de la instalación', categoria: 'PLANO', obligatorio: true },
+      { nombre: 'Memoria explicativa', categoria: 'MEMORIA_CALCULO', obligatorio: true, descripcion: 'Incluye el dimensionamiento del alimentador dedicado.' },
+      { nombre: 'Certificados del cargador', categoria: 'CERTIFICADO', obligatorio: true },
+      { nombre: 'Manual de incorporación de usuario', categoria: 'OTRO', obligatorio: true, descripcion: 'Instrucciones para activar la carga.' },
+      { nombre: 'Informe de imágenes de la instalación', categoria: 'FOTOGRAFIA', obligatorio: true },
+      { nombre: 'Manual de mantenimiento', categoria: 'OTRO', obligatorio: false },
     ],
     guia: [
-      { titulo: 'Evaluación de capacidad', descripcion: 'Verifica la capacidad del empalme y tablero existente.' },
-      { titulo: 'Diseño y declaración', descripcion: 'Diseña el alimentador dedicado y declara la instalación.', ric: ['15', '18'] },
+      { titulo: 'Evaluación de capacidad', descripcion: 'Verifica la capacidad del empalme y del tablero existente.' },
+      { titulo: 'Diseño e instalación', descripcion: 'Diseña el alimentador dedicado y las protecciones del punto de carga.', ric: ['15'] },
+      { titulo: 'Comunicación TE6', descripcion: 'Adjunta planos, memoria, certificados del cargador, manual de usuario e informe de imágenes.', ric: ['18'] },
     ],
-    requisitos: ['Cargador con certificación SEC'],
+    requisitos: ['Cargador con certificación SEC', 'Instalador clase A si la conexión es en media tensión'],
     ric: ['15', '18'],
   },
 ];
@@ -151,7 +160,7 @@ export interface SeedNormativo {
 }
 
 const ric: Array<[string, string, string]> = [
-  ['01', 'Empalmes', 'Requisitos para el diseño y ejecución de empalmes en baja tensión.'],
+  ['01', 'Empalmes', 'Requisitos para el diseño y ejecución de empalmes.'],
   ['02', 'Tableros eléctricos', 'Características constructivas, ubicación y protecciones de tableros.'],
   ['03', 'Alimentadores y demanda de una instalación', 'Cálculo de demanda y dimensionamiento de alimentadores.'],
   ['04', 'Conductores, materiales y sistemas de canalización', 'Tipos de conductores, capacidades de corriente y canalizaciones.'],
@@ -164,9 +173,9 @@ const ric: Array<[string, string, string]> = [
   ['11', 'Instalaciones especiales', 'Piscinas, recintos médicos, ferias, alumbrado exterior y otros.'],
   ['12', 'Instalaciones en ambientes explosivos', 'Clasificación de áreas y equipos en atmósferas explosivas.'],
   ['13', 'Subestaciones y salas eléctricas', 'Diseño y seguridad de subestaciones y salas eléctricas.'],
-  ['14', 'Instalaciones de consumo en media tensión', 'Requisitos para instalaciones alimentadas en media tensión.'],
+  ['14', 'Exigencias de eficiencia energética para edificios', 'Exigencias de eficiencia energética aplicables a las instalaciones de consumo en edificios.'],
   ['15', 'Infraestructura para la recarga de vehículos eléctricos', 'Instalaciones de carga de vehículos eléctricos.'],
-  ['16', 'Sistemas de almacenamiento de energía', 'Bancos de baterías y sistemas de almacenamiento.'],
+  ['16', 'Subsistemas de distribución', 'Requisitos de los subsistemas de distribución dentro de las instalaciones de consumo.'],
   ['17', 'Operación y mantenimiento', 'Obligaciones de operación y mantenimiento de las instalaciones.'],
   ['18', 'Presentación de proyectos', 'Contenido y formato de planos, memorias y declaraciones.'],
   ['19', 'Puesta en servicio', 'Inspecciones, pruebas y mediciones previas a la energización.'],
@@ -178,8 +187,9 @@ export const normativa: SeedNormativo[] = [
     titulo,
     descripcion,
     categoria: 'PLIEGO_RIC' as const,
-    version: n === '04' || n === '10' ? 'Ed. 2 (2023)' : 'Ed. 1 (2020)',
-    fecha: n === '04' || n === '10' ? '2023-03-01' : '2020-11-01',
+    // Pliegos aprobados por Res. Ex. SEC N°33.877 (30-12-2020), publicada en el Diario Oficial el 12-01-2021.
+    version: 'Res. Ex. N°33.877 (2020)',
+    fecha: '2021-01-12',
     archivo: `pliego-ric-${n}.pdf`,
   })),
   {
@@ -190,12 +200,12 @@ export const normativa: SeedNormativo[] = [
     version: 'Texto vigente',
     fecha: '2020-01-01',
     archivo: 'reglamento-ds8.pdf',
-    tiposTE: ['TE1', 'TE2', 'TE3', 'TE4', 'TE6'],
+    tiposTE: ['TE1', 'TE4', 'TE6'],
   },
   {
     numero: 'INST-TE1',
-    titulo: 'Instructivo de declaración TE1 en plataforma SEC',
-    descripcion: 'Paso a paso del ingreso de declaraciones de instalaciones de consumo en baja tensión.',
+    titulo: 'Instructivo de declaración TE1 en e-Declarador',
+    descripcion: 'Paso a paso del ingreso de declaraciones de instalaciones eléctricas interiores.',
     categoria: 'INSTRUCTIVO',
     version: 'v2.1',
     fecha: '2025-06-15',
@@ -204,7 +214,7 @@ export const normativa: SeedNormativo[] = [
   },
   {
     numero: 'INST-TE4',
-    titulo: 'Instructivo de comunicación de equipamiento de generación (TE4)',
+    titulo: 'Instructivo de puesta en servicio de generadoras residenciales (TE4)',
     descripcion: 'Requisitos y antecedentes para comunicar la puesta en servicio de sistemas de autogeneración.',
     categoria: 'INSTRUCTIVO',
     version: 'v1.4',
@@ -220,7 +230,7 @@ export const normativa: SeedNormativo[] = [
     version: '2024',
     fecha: '2024-04-01',
     archivo: 'guia-simbologia.pdf',
-    tiposTE: ['TE1', 'TE2', 'TE3'],
+    tiposTE: ['TE1', 'TE2'],
   },
   {
     numero: 'NCh Elec. 2/84',
@@ -276,7 +286,7 @@ export const material: SeedMaterial[] = [
     duracionSeg: 845,
     autor: 'Equipo Eléctricos SEC',
     publicadoAt: '2026-03-18',
-    tiposTE: ['TE1', 'TE2', 'TE3'],
+    tiposTE: ['TE1', 'TE2'],
     adjuntos: [{ nombre: 'guia-simbologia.pdf', archivo: 'guia-simbologia.pdf' }],
   },
   {
@@ -286,7 +296,7 @@ export const material: SeedMaterial[] = [
     duracionSeg: 3620,
     autor: 'Ing. Camila Herrera',
     publicadoAt: '2026-07-22',
-    tiposTE: ['TE2'],
+    tiposTE: ['TE1'],
     adjuntos: [],
   },
   {
@@ -296,7 +306,7 @@ export const material: SeedMaterial[] = [
     duracionSeg: 1920,
     autor: 'Ing. Felipe Araya',
     publicadoAt: '2026-08-05',
-    tiposTE: ['TE3'],
+    tiposTE: ['TE2'],
     adjuntos: [],
   },
   {
@@ -316,7 +326,7 @@ export const material: SeedMaterial[] = [
     duracionSeg: 1110,
     autor: 'Ing. Roberto Saavedra',
     publicadoAt: '2026-10-01',
-    tiposTE: ['TE1', 'TE2', 'TE4'],
+    tiposTE: ['TE1', 'TE3', 'TE4'],
     adjuntos: [{ nombre: 'formulario-medicion-pat.pdf', archivo: 'protocolo-pruebas-ejemplo.pdf' }],
   },
 ];

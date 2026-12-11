@@ -212,7 +212,7 @@ export const proyectosDemo: SeedProyecto[] = [
         nombre: 'Memoria de cálculo',
         categoria: 'MEMORIA_CALCULO',
         esquema: 'NUMEROS',
-        requerido: 'Memoria de cálculo',
+        requerido: 'Memoria explicativa y de cálculo',
         revisiones: [
           { codigo: '0', comentario: 'Emisión inicial.', archivo: 'memoria-calculo-ejemplo.pdf', nombre: 'memoria_calculo_rev0.pdf', hace: 62 },
           { codigo: '1', comentario: 'Se corrige caída de tensión del alimentador principal (2,1 % → 1,8 %).', archivo: 'memoria-calculo-ejemplo.pdf', nombre: 'memoria_calculo_rev1.pdf', hace: 5 },
@@ -260,7 +260,7 @@ export const proyectosDemo: SeedProyecto[] = [
   {
     propietario: 'juan',
     nombre: 'Alumbrado pasaje Los Aromos',
-    tipoTE: 'TE3',
+    tipoTE: 'TE2',
     estado: 'BORRADOR',
     cliente: { nombre: 'Junta de Vecinos Villa Los Aromos' },
     direccion: 'Pasaje Los Aromos s/n',
@@ -273,7 +273,7 @@ export const proyectosDemo: SeedProyecto[] = [
   {
     propietario: 'carolina',
     nombre: 'Planta procesadora de fruta Talca',
-    tipoTE: 'TE2',
+    tipoTE: 'TE1',
     estado: 'EN_DESARROLLO',
     cliente: { nombre: 'Agroexport Maule S.A.' },
     direccion: 'Ruta 5 Sur km 255',
@@ -286,7 +286,7 @@ export const proyectosDemo: SeedProyecto[] = [
         nombre: 'Diagrama unilineal planta',
         categoria: 'PLANO',
         esquema: 'LETRAS',
-        requerido: 'Diagrama unilineal MT/BT',
+        requerido: 'Diagrama unilineal',
         revisiones: [{ codigo: 'A', comentario: 'Emisión inicial.', archivo: 'unilineal-ejemplo.pdf', nombre: 'unilineal_planta.pdf', hace: 100 }],
       },
     ],

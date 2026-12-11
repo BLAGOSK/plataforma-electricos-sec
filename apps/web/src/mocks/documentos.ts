@@ -83,25 +83,25 @@ export const documentosSeed: Documento[] = [
   // ---- pry-003: Fotovoltaico (TE4, declarado) ----
   doc('doc-011', 'pry-003', 'Diagrama unilineal FV', 'planos', 'letras', [
     rev('A', '2026-06-20T10:00:00.000Z', 'Emisión inicial.', 'unilineal', 'unilineal_fv_revA.pdf'),
-  ], 'req-te4-1'),
+  ], 'req-te4-3'),
   doc('doc-012', 'pry-003', 'Memoria explicativa', 'memoria_calculo', 'numeros', [
     rev('0', '2026-06-22T10:00:00.000Z', 'Emisión inicial.', 'memoria', 'memoria_fv.pdf'),
-  ], 'req-te4-2'),
+  ], 'req-te4-6'),
   doc('doc-013', 'pry-003', 'Certificados inversor y paneles', 'certificados', 'numeros', [
     rev('0', '2026-07-10T10:00:00.000Z', 'Certificados del fabricante.', 'certificado', 'certificados_equipos.pdf'),
-  ], 'req-te4-3'),
+  ]),
   doc('doc-014', 'pry-003', 'Fotografías instalación', 'fotografias', 'numeros', [
     rev('0', '2026-07-28T10:00:00.000Z', 'Arreglo FV, inversor y tablero.', 'foto', 'fotos_instalacion_fv.jpg'),
-  ], 'req-te4-4'),
+  ], 'req-te4-5'),
   doc('doc-015', 'pry-003', 'Protocolo de pruebas', 'certificados', 'numeros', [
     rev('0', '2026-07-30T10:00:00.000Z', 'Pruebas de aislación y polaridad.', 'protocolo', 'protocolo_pruebas.pdf'),
-  ], 'req-te4-5'),
+  ], 'req-te4-8'),
 
-  // ---- pry-004: Subestación (TE2, en desarrollo) ----
+  // ---- pry-004: Subestación (TE1 en media tensión, en desarrollo) ----
   doc('doc-016', 'pry-004', 'Diagrama unilineal MT/BT', 'planos', 'letras', [
     rev('A', '2026-09-25T10:00:00.000Z', 'Anteproyecto.', 'unilineal', 'unilineal_se_revA.pdf'),
     rev('B', '2026-10-15T09:30:00.000Z', 'Se cambia transformador a 300 kVA según factibilidad.', 'unilineal', 'unilineal_se_revB.pdf'),
-  ], 'req-te2-2'),
+  ], 'req-te1-2'),
   doc('doc-017', 'pry-004', 'Factibilidad distribuidora', 'otros', 'numeros', [
     rev('0', '2026-09-28T10:00:00.000Z', 'Respuesta de factibilidad.', 'certificado', 'factibilidad.pdf'),
   ]),
@@ -127,5 +127,5 @@ export const documentosSeed: Documento[] = [
   // ---- pry-007 (Carolina) ----
   doc('doc-023', 'pry-007', 'Diagrama unilineal planta', 'planos', 'letras', [
     rev('A', '2026-07-05T10:00:00.000Z', 'Emisión inicial.', 'unilineal', 'unilineal_planta.pdf', 'Carolina Muñoz Vera'),
-  ], 'req-te2-2'),
+  ], 'req-te1-2'),
 ];

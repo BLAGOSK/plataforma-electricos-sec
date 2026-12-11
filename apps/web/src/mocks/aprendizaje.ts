@@ -7,9 +7,9 @@ import type { DocumentoNormativo, Video } from '@/types/aprendizaje';
 
 /** Relación pliego → tipos TE (fuente única; la usan Aprendizaje y el apoyo de proyectos). */
 const ricPorTE: Record<string, string[]> = {
-  'te-1': ['ric-02', 'ric-03', 'ric-04', 'ric-05', 'ric-06', 'ric-10', 'ric-18', 'ric-19'],
-  'te-2': ['ric-06', 'ric-13', 'ric-14', 'ric-18', 'ric-19'],
-  'te-3': ['ric-04', 'ric-11', 'ric-18'],
+  'te-1': ['ric-02', 'ric-03', 'ric-04', 'ric-05', 'ric-06', 'ric-10', 'ric-13', 'ric-18', 'ric-19'],
+  'te-2': ['ric-04', 'ric-18'],
+  'te-3': ['ric-06', 'ric-18'],
   'te-4': ['ric-05', 'ric-06', 'ric-09', 'ric-18', 'ric-19'],
   'te-6': ['ric-15', 'ric-18'],
 };
@@ -20,7 +20,7 @@ const tiposDe = (pliegoId: string) =>
     .map(([te]) => te);
 
 const titulosRic: Array<[string, string, string]> = [
-  ['01', 'Empalmes', 'Requisitos para el diseño y ejecución de empalmes en baja tensión.'],
+  ['01', 'Empalmes', 'Requisitos para el diseño y ejecución de empalmes.'],
   ['02', 'Tableros eléctricos', 'Características constructivas, ubicación y protecciones de tableros.'],
   ['03', 'Alimentadores y demanda de una instalación', 'Cálculo de demanda y dimensionamiento de alimentadores.'],
   ['04', 'Conductores, materiales y sistemas de canalización', 'Tipos de conductores, capacidades de corriente y canalizaciones.'],
@@ -33,9 +33,9 @@ const titulosRic: Array<[string, string, string]> = [
   ['11', 'Instalaciones especiales', 'Piscinas, recintos médicos, ferias, alumbrado exterior y otros.'],
   ['12', 'Instalaciones en ambientes explosivos', 'Clasificación de áreas y equipos en atmósferas explosivas.'],
   ['13', 'Subestaciones y salas eléctricas', 'Diseño y seguridad de subestaciones y salas eléctricas.'],
-  ['14', 'Instalaciones de consumo en media tensión', 'Requisitos para instalaciones alimentadas en media tensión.'],
+  ['14', 'Exigencias de eficiencia energética para edificios', 'Exigencias de eficiencia energética aplicables a las instalaciones de consumo en edificios.'],
   ['15', 'Infraestructura para la recarga de vehículos eléctricos', 'Instalaciones de carga de vehículos eléctricos.'],
-  ['16', 'Sistemas de almacenamiento de energía', 'Bancos de baterías y sistemas de almacenamiento.'],
+  ['16', 'Subsistemas de distribución', 'Requisitos de los subsistemas de distribución dentro de las instalaciones de consumo.'],
   ['17', 'Operación y mantenimiento', 'Obligaciones de operación y mantenimiento de las instalaciones.'],
   ['18', 'Presentación de proyectos', 'Contenido y formato de planos, memorias y declaraciones.'],
   ['19', 'Puesta en servicio', 'Inspecciones, pruebas y mediciones previas a la energización.'],
@@ -48,8 +48,9 @@ export const documentosNormativosSeed: DocumentoNormativo[] = [
     titulo,
     descripcion,
     categoria: 'pliego_ric',
-    version: n === '04' || n === '10' ? 'Ed. 2 (2023)' : 'Ed. 1 (2020)',
-    fecha: n === '04' || n === '10' ? '2023-03-01T00:00:00.000Z' : '2020-11-01T00:00:00.000Z',
+    // Pliegos aprobados por Res. Ex. SEC N°33.877 (30-12-2020), publicada en el Diario Oficial el 12-01-2021.
+    version: 'Res. Ex. N°33.877 (2020)',
+    fecha: '2021-01-12T00:00:00.000Z',
     tiposTE: tiposDe(`ric-${n}`),
     archivo: {
       id: `arc-ric-${n}`,
@@ -69,7 +70,7 @@ export const documentosNormativosSeed: DocumentoNormativo[] = [
     categoria: 'reglamento',
     version: 'Texto vigente',
     fecha: '2020-01-01T00:00:00.000Z',
-    tiposTE: ['te-1', 'te-2', 'te-3', 'te-4', 'te-6'],
+    tiposTE: ['te-1', 'te-4', 'te-6'],
     archivo: { id: 'arc-ds8', nombre: 'reglamento-ds8.pdf', tipoMime: 'application/pdf', tamano: 1_120_000, url: '/mock-files/reglamento-ds8.pdf' },
     referencial: true,
     fechaActualizacion: '2026-01-10T12:00:00.000Z',
@@ -77,8 +78,8 @@ export const documentosNormativosSeed: DocumentoNormativo[] = [
   {
     id: 'inst-te1',
     codigo: 'INST-TE1',
-    titulo: 'Instructivo de declaración TE1 en plataforma SEC',
-    descripcion: 'Paso a paso del ingreso de declaraciones de instalaciones de consumo en baja tensión.',
+    titulo: 'Instructivo de declaración TE1 en e-Declarador',
+    descripcion: 'Paso a paso del ingreso de declaraciones de instalaciones eléctricas interiores.',
     categoria: 'instructivo',
     version: 'v2.1',
     fecha: '2025-06-15T00:00:00.000Z',
@@ -90,7 +91,7 @@ export const documentosNormativosSeed: DocumentoNormativo[] = [
   {
     id: 'inst-te4',
     codigo: 'INST-TE4',
-    titulo: 'Instructivo de comunicación de equipamiento de generación (TE4)',
+    titulo: 'Instructivo de puesta en servicio de generadoras residenciales (TE4)',
     descripcion: 'Requisitos y antecedentes para comunicar la puesta en servicio de sistemas de autogeneración.',
     categoria: 'instructivo',
     version: 'v1.4',
@@ -108,7 +109,7 @@ export const documentosNormativosSeed: DocumentoNormativo[] = [
     categoria: 'guia',
     version: '2024',
     fecha: '2024-04-01T00:00:00.000Z',
-    tiposTE: ['te-1', 'te-2', 'te-3'],
+    tiposTE: ['te-1', 'te-2'],
     archivo: { id: 'arc-guia-simb', nombre: 'guia-simbologia.pdf', tipoMime: 'application/pdf', tamano: 2_300_000, url: '/mock-files/guia-simbologia.pdf' },
     referencial: true,
     fechaActualizacion: '2026-03-01T12:00:00.000Z',
@@ -168,7 +169,7 @@ export const videosSeed: Video[] = [
     duracionSeg: 845,
     autor: 'Equipo Eléctricos SEC',
     fechaPublicacion: '2026-03-18T12:00:00.000Z',
-    tiposTE: ['te-1', 'te-2', 'te-3'],
+    tiposTE: ['te-1', 'te-2'],
     materiales: [material('mat-04', 'guia-simbologia.pdf', '/mock-files/guia-simbologia.pdf')],
   },
   {
@@ -179,7 +180,7 @@ export const videosSeed: Video[] = [
     duracionSeg: 3620,
     autor: 'Ing. Camila Herrera',
     fechaPublicacion: '2026-07-22T12:00:00.000Z',
-    tiposTE: ['te-2'],
+    tiposTE: ['te-1'],
     materiales: [],
   },
   {
@@ -190,7 +191,7 @@ export const videosSeed: Video[] = [
     duracionSeg: 1920,
     autor: 'Ing. Felipe Araya',
     fechaPublicacion: '2026-08-05T12:00:00.000Z',
-    tiposTE: ['te-3'],
+    tiposTE: ['te-2'],
     materiales: [],
   },
   {
@@ -212,7 +213,7 @@ export const videosSeed: Video[] = [
     duracionSeg: 1110,
     autor: 'Ing. Roberto Saavedra',
     fechaPublicacion: '2026-10-01T12:00:00.000Z',
-    tiposTE: ['te-1', 'te-2', 'te-4'],
+    tiposTE: ['te-1', 'te-3', 'te-4'],
     materiales: [material('mat-05', 'formulario-medicion-pat.pdf', '/mock-files/protocolo-pruebas-ejemplo.pdf')],
   },
 ];
