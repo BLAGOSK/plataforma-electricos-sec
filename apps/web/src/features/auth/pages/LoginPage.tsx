@@ -13,7 +13,7 @@ export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const desde = (location.state as { desde?: string } | null)?.desde;
+  const { desde, aviso } = (location.state as { desde?: string; aviso?: string } | null) ?? {};
 
   const [identificador, setIdentificador] = useState('');
   const [password, setPassword] = useState('');
@@ -77,6 +77,7 @@ export function LoginPage() {
       )}
 
       <form onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
+        {aviso && !error && <Alert tipo="exito">{aviso}</Alert>}
         {error && <Alert tipo="error">{error}</Alert>}
         <Input
           label="RUT o correo electrónico"
@@ -95,13 +96,9 @@ export function LoginPage() {
           autoComplete="current-password"
         />
         <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={() => setError('Recuperación de contraseña disponible próximamente (requiere envío de correo).')}
-            className="text-sm font-medium text-brand-700 hover:text-brand-800"
-          >
+          <Link to="/recuperar" className="text-sm font-medium text-brand-700 hover:text-brand-800">
             ¿Olvidaste tu contraseña?
-          </button>
+          </Link>
         </div>
         <Button type="submit" className="w-full" size="lg" icon={LogIn} loading={enviando}>
           Ingresar

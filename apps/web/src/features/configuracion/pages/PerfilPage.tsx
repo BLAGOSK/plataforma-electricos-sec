@@ -41,7 +41,11 @@ export function PerfilPage() {
         comuna: form.comuna.trim() || undefined,
       });
       setUsuario(actualizado);
-      toast.exito('Perfil actualizado');
+      if (actualizado.emailVerificado === false && actualizado.email !== usuario.email) {
+        toast.exito('Perfil actualizado', `Te enviamos un enlace a ${actualizado.email} para confirmar el correo nuevo.`);
+      } else {
+        toast.exito('Perfil actualizado');
+      }
     } catch (err) {
       setError((err as Error).message);
     } finally {

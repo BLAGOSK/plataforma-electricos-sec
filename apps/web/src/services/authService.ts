@@ -9,6 +9,41 @@ import { cerrarSesionHttp, http, refrescarSesion, setToken, USE_MOCKS, type Resp
 import { clonar, delay, ServiceError } from './mockDelay';
 
 const SESION_KEY = 'sec-demo-sesion';
+/** Enlaces de recuperación y verificación simulados (en la demo no se envían correos). */
+const ENLACES_KEY = 'sec-demo-enlaces';
+
+interface EnlaceDemo {
+  tipo: 'recuperar' | 'verificar';
+  usuarioId: string;
+  email: string;
+  expira: number;
+}
+
+function enlacesDemo(): Record<string, EnlaceDemo> {
+  try {
+    return JSON.parse(sessionStorage.getItem(ENLACES_KEY) ?? '{}') as Record<string, EnlaceDemo>;
+  } catch {
+    return {};
+  }
+}
+
+/** Crea un enlace de un solo uso (invalida los anteriores del mismo tipo) y devuelve su ruta. */
+function crearEnlaceDemo(tipo: EnlaceDemo['tipo'], usuario: Usuario, minutos: number): string {
+  const enlaces = Object.fromEntries(Object.entries(enlacesDemo()).filter(([, e]) => !(e.tipo === tipo && e.usuarioId === usuario.id)));
+  const token = `demo-${crypto.randomUUID()}`;
+  enlaces[token] = { tipo, usuarioId: usuario.id, email: usuario.email, expira: Date.now() + minutos * 60_000 };
+  sessionStorage.setItem(ENLACES_KEY, JSON.stringify(enlaces));
+  return `${tipo === 'recuperar' ? '/restablecer' : '/verificar-correo'}?token=${token}`;
+}
+
+function usarEnlaceDemo(tipo: EnlaceDemo['tipo'], token: string, mensaje: string): EnlaceDemo {
+  const enlaces = enlacesDemo();
+  const e = enlaces[token];
+  if (!e || e.tipo !== tipo || e.expira < Date.now()) throw new ServiceError(mensaje, 400);
+  delete enlaces[token];
+  sessionStorage.setItem(ENLACES_KEY, JSON.stringify(enlaces));
+  return e;
+}
 
 function usuarioPorId(id: string): Usuario {
   const u = db.usuarios.find((x) => x.id === id);
@@ -66,6 +101,7 @@ const authMock = {
       nombre: payload.nombre.trim(),
       rut: formatearRut(payload.rut),
       email: payload.email.trim().toLowerCase(),
+      emailVerificado: false,
       rol: 'electrico',
       estado: 'pendiente',
       licencia: payload.licencia,
@@ -97,6 +133,8 @@ const authMock = {
     if (db.usuarios.some((u) => u.id !== usuarioId && u.email.toLowerCase() === datos.email.toLowerCase())) {
       throw new ServiceError('El correo ya está en uso por otra cuenta', 409);
     }
+    // Un correo nuevo debe confirmarse otra vez
+    if (usuario.email.toLowerCase() !== datos.email.trim().toLowerCase()) usuario.emailVerificado = false;
     Object.assign(usuario, datos);
     guardarDb();
     emitirCambio('usuarios');
@@ -119,6 +157,47 @@ const authMock = {
     await delay();
     db.preferencias[usuarioId] = clonar(prefs);
     guardarDb();
+  },
+
+  /**
+   * Pide el enlace para restablecer la contraseña. Responde igual exista o no la cuenta.
+   * En la demo no se envían correos: devuelve la ruta del enlace para abrirlo directamente.
+   */
+  async solicitarRecuperacion(email: string): Promise<string | null> {
+    await delay(500);
+    const usuario = db.usuarios.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+    return usuario ? crearEnlaceDemo('recuperar', usuario, 60) : null;
+  },
+
+  async restablecerPassword(token: string, password: string): Promise<void> {
+    await delay(500);
+    const e = usarEnlaceDemo('recuperar', token, 'El enlace no es válido o ya venció. Solicita uno nuevo');
+    db.credenciales[e.usuarioId] = password;
+    const usuario = db.usuarios.find((u) => u.id === e.usuarioId);
+    if (usuario) usuario.emailVerificado = true;
+    guardarDb();
+    emitirCambio('usuarios');
+  },
+
+  /** Confirma el correo con el enlace recibido y devuelve el correo confirmado. */
+  async verificarCorreo(token: string): Promise<string> {
+    await delay(400);
+    const mensaje = 'El enlace no es válido o ya venció. Pide uno nuevo desde tu cuenta';
+    const e = usarEnlaceDemo('verificar', token, mensaje);
+    const usuario = db.usuarios.find((u) => u.id === e.usuarioId);
+    if (!usuario || usuario.email !== e.email) throw new ServiceError(mensaje, 400);
+    usuario.emailVerificado = true;
+    guardarDb();
+    emitirCambio('usuarios');
+    return usuario.email;
+  },
+
+  /** Reenvía el enlace de verificación del correo del usuario en sesión (en la demo devuelve la ruta). */
+  async reenviarVerificacion(usuarioId: string): Promise<string | null> {
+    await delay(400);
+    const usuario = usuarioPorId(usuarioId);
+    if (usuario.emailVerificado !== false) throw new ServiceError('Tu correo ya está verificado', 400);
+    return crearEnlaceDemo('verificar', usuario, 48 * 60);
   },
 };
 
@@ -173,6 +252,26 @@ const authApi: typeof authMock = {
 
   async guardarPreferencias(_usuarioId, prefs) {
     await http('/usuarios/me/preferencias', { method: 'PUT', body: JSON.stringify(prefs) });
+  },
+
+  async solicitarRecuperacion(email) {
+    await http('/auth/recuperar', { method: 'POST', body: JSON.stringify({ email: email.trim() }) });
+    return null;
+  },
+
+  async restablecerPassword(token, password) {
+    await http('/auth/restablecer', { method: 'POST', body: JSON.stringify({ token, password }) });
+  },
+
+  async verificarCorreo(token) {
+    const r = await http<{ email: string }>('/auth/verificar-correo', { method: 'POST', body: JSON.stringify({ token }) });
+    emitirCambio('usuarios');
+    return r.email;
+  },
+
+  async reenviarVerificacion() {
+    await http('/auth/reenviar-verificacion', { method: 'POST' });
+    return null;
   },
 };
 

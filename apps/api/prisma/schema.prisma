@@ -134,6 +134,8 @@ model User {
   /// Consentimiento de tratamiento de datos personales (Ley 19.628)
   consentimientoAt         DateTime
   consentimientoVersion    String
+  /// Null = correo sin verificar (se reinicia al cambiar el correo)
+  emailVerificadoAt        DateTime?
   createdAt                DateTime       @default(now())
   updatedAt                DateTime       @updatedAt
 
@@ -145,6 +147,7 @@ model User {
   solicitudesResueltas  SolicitudExtension[]     @relation("resolutor")
   refreshTokens         RefreshToken[]
   resetTokens           PasswordResetToken[]
+  verificacionesEmail   VerificacionEmail[]
   notificaciones        Notificacion[]
   auditLogs             AuditLog[]
   membresias            MiembroOrganizacion[]
@@ -199,6 +202,21 @@ model PasswordResetToken {
   id        String    @id @default(uuid())
   usuarioId String
   usuario   User      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([usuarioId])
+}
+
+/// Enlace de verificación de correo: solo se guarda el hash del token
+model VerificacionEmail {
+  id        String    @id @default(uuid())
+  usuarioId String
+  usuario   User      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  /// Correo que se verifica (si el usuario lo cambia, el enlace anterior deja de servir)
+  email     String
   tokenHash String    @unique
   expiresAt DateTime
   usedAt    DateTime?

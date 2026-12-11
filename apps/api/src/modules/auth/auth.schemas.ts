@@ -35,3 +35,9 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Ingresa tu contraseña').max(128),
 });
 export type LoginDto = z.infer<typeof loginSchema>;
+
+const tokenSchema = z.string({ required_error: 'El enlace no es válido' }).trim().min(20, 'El enlace no es válido').max(200, 'El enlace no es válido');
+
+export const recuperarSchema = z.object({ email: emailSchema });
+export const restablecerSchema = z.object({ token: tokenSchema, password: passwordSchema });
+export const verificarCorreoSchema = z.object({ token: tokenSchema });

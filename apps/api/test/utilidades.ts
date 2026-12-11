@@ -7,13 +7,20 @@ import { configurarApp } from '../src/app.setup';
 import { ENV } from '../src/config/config.module';
 import type { Env } from '../src/config/env';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { MailService } from '../src/mail/mail.service';
+import type { Correo } from '../src/mail/plantillas';
 import { StorageService } from '../src/storage/storage.service';
 
 export const PASSWORD = 'Prueba#2026x';
 
-/** App completa con el almacenamiento S3 reemplazado por uno en memoria. */
-export async function crearApp(): Promise<{ app: NestExpressApplication; prisma: PrismaService }> {
+export interface CorreoEnviado extends Correo {
+  para: string;
+}
+
+/** App completa con el almacenamiento S3 en memoria y los correos capturados en `correos`. */
+export async function crearApp(): Promise<{ app: NestExpressApplication; prisma: PrismaService; correos: CorreoEnviado[] }> {
   const almacen = new Map<string, Buffer>();
+  const correos: CorreoEnviado[] = [];
   const modulo = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(StorageService)
     .useValue({
@@ -26,11 +33,18 @@ export async function crearApp(): Promise<{ app: NestExpressApplication; prisma:
       urlDescarga: async (k: string) => ({ url: `memoria://${k}`, expiraEn: new Date().toISOString() }),
       verificar: async () => undefined,
     })
+    .overrideProvider(MailService)
+    .useValue({
+      enviar: async (para: string, correo: Correo) => {
+        correos.push({ para, ...correo });
+        return true;
+      },
+    })
     .compile();
   const app = modulo.createNestApplication<NestExpressApplication>({ bodyParser: false });
   configurarApp(app, app.get<Env>(ENV));
   await app.init();
-  return { app, prisma: app.get(PrismaService) };
+  return { app, prisma: app.get(PrismaService), correos };
 }
 
 /** RUT válido (módulo 11) a partir de un cuerpo numérico. */
@@ -59,6 +73,7 @@ export async function crearUsuario(prisma: PrismaService, email: string, extra: 
       estado: 'APROBADO',
       consentimientoAt: new Date(),
       consentimientoVersion: 'e2e',
+      emailVerificadoAt: new Date(),
     },
   });
 }
