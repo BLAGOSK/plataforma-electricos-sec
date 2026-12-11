@@ -1,5 +1,5 @@
 import { Outlet, useParams } from 'react-router-dom';
-import { ClipboardList, FileStack, FolderSearch, History, LifeBuoy, Lock, MapPin, ShieldAlert, Zap } from 'lucide-react';
+import { Building2, ClipboardList, FileStack, FolderSearch, History, LifeBuoy, Lock, MapPin, ShieldAlert, Zap } from 'lucide-react';
 import { useUsuario } from '@/features/auth/context/AuthContext';
 import { useAsync } from '@/hooks/useAsync';
 import { documentosService } from '@/services/documentosService';
@@ -46,7 +46,8 @@ export function ProyectoDetallePage() {
 
   const { proyecto, tipoTE, documentos } = data;
 
-  if (usuario.rol !== 'admin' && proyecto.usuarioId !== usuario.id) {
+  // Con servidor, la API ya decide quién lo ve (propietario, miembros de la empresa o admin)
+  if (usuario.rol !== 'admin' && proyecto.usuarioId !== usuario.id && !proyecto.organizacion) {
     return (
       <Card>
         <EmptyState icon={ShieldAlert} titulo="Acceso restringido" descripcion="Este proyecto pertenece a otro usuario." accion={<ButtonLink to="/proyectos">Volver a proyectos</ButtonLink>} />
@@ -73,6 +74,11 @@ export function ProyectoDetallePage() {
             <span className="inline-flex items-center gap-1 text-sm text-slate-500">
               <Zap className="h-3.5 w-3.5" /> {formatNumero(proyecto.potenciaKw, 1)} kW
             </span>
+            {proyecto.organizacion && (
+              <Badge icon={Building2} color="purple">
+                {proyecto.organizacion.nombre}
+              </Badge>
+            )}
             {soloLectura && (
               <Badge icon={Lock} color="gray">
                 Solo lectura

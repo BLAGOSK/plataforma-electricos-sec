@@ -5,6 +5,7 @@ import { estadosProyecto, flujoProyecto } from '@/utils/estados';
 import { formatFecha, formatFechaHora, formatNumero, tiempoRelativo } from '@/utils/format';
 import { Card, CardBody, CardHeader, Stepper } from '@/components/ui';
 import { useProyectoDetalle } from '../../context';
+import { CompartirEmpresaCard } from '../CompartirEmpresaCard';
 import { ProgresoDocumental } from '../ProgresoDocumental';
 
 function Dato({ label, children }: { label: string; children: ReactNode }) {
@@ -37,7 +38,7 @@ export function ResumenTab() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <div className="space-y-6 lg:col-span-2">
+      <div className="min-w-0 space-y-6 lg:col-span-2">
         <Card>
           <CardHeader title="Estado del proyecto" />
           <CardBody>
@@ -110,7 +111,8 @@ export function ResumenTab() {
         </Card>
       </div>
 
-      <div className="space-y-6">
+      <div className="min-w-0 space-y-6">
+        <CompartirEmpresaCard proyecto={proyecto} />
         <Card>
           <CardHeader title="Documentación" />
           <CardBody className="space-y-4">

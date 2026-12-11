@@ -43,6 +43,8 @@ const proyectosMock = {
     return clonar(
       visibles(usuario)
         .map(resumir)
+        // En la demostración no hay empresas: «de mi empresa» siempre está vacío
+        .filter((p) => filtros.ambito !== 'empresa' && (filtros.ambito !== 'mios' || p.usuarioId === usuario.id))
         .filter((p) => !filtros.tipoTEId || p.tipoTEId === filtros.tipoTEId)
         .filter((p) => !filtros.estado || p.estado === filtros.estado)
         .filter((p) => !filtros.q || coincide(filtros.q, p.nombre, p.codigo, p.cliente.nombre, p.comuna, p.direccion, p.tipoTECodigo))
@@ -120,6 +122,11 @@ const proyectosMock = {
     return [...p.checklistApoyo];
   },
 
+  /** Comparte el proyecto con una empresa (null = deja de compartirlo). Requiere el servidor. */
+  async compartir(_id: string, _organizacionId: string | null): Promise<ProyectoResumen> {
+    throw new ServiceError('Compartir con una empresa requiere cuentas en el servidor');
+  },
+
   async eliminar(id: string): Promise<void> {
     await delay(400);
     porId(id);
@@ -152,6 +159,7 @@ const proyectosApi: typeof proyectosMock = {
     if (filtros.q) q.set('q', filtros.q);
     if (filtros.estado) q.set('estado', estadoProyectoApi(filtros.estado));
     if (filtros.tipoTEId) q.set('tipoTEId', filtros.tipoTEId);
+    if (filtros.ambito && filtros.ambito !== 'todos') q.set('ambito', filtros.ambito);
     return (await http<ProyectoApi[]>(`/proyectos?${q}`)).map(proyectoDesdeApi);
   },
   async contarPorEstado() {
@@ -184,6 +192,11 @@ const proyectosApi: typeof proyectosMock = {
   },
   async alternarRequisito(id, requisitoId) {
     return http<string[]>(`${ruta(id)}/requisitos/${encodeURIComponent(requisitoId)}`, { method: 'POST' });
+  },
+  async compartir(id, organizacionId) {
+    const p = proyectoDesdeApi(await http<ProyectoApi>(`${ruta(id)}/empresa`, { method: 'PUT', body: JSON.stringify({ organizacionId }) }));
+    emitirCambio('proyectos');
+    return p;
   },
   async eliminar(id) {
     await http(ruta(id), { method: 'DELETE' });

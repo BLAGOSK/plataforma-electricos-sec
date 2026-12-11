@@ -7,11 +7,13 @@ import { JwtGuard } from '../auth/jwt.guard';
 import { UsuarioActual, type UsuarioToken } from '../auth/usuario-actual.decorator';
 import { DocumentosService } from './documentos.service';
 import {
+  compartirSchema,
   estadoSchema,
   filtrosProyectosSchema,
   nuevaRevisionSchema,
   nuevoDocumentoSchema,
   proyectoSchema,
+  type CompartirDto,
   type EstadoDto,
   type FiltrosProyectosDto,
   type NuevaRevisionDto,
@@ -65,6 +67,12 @@ export class ProyectosController {
   @ApiOperation({ summary: 'Cambia el estado; «declarado» exige el folio SEC' })
   cambiarEstado(@UsuarioActual() u: UsuarioToken, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(estadoSchema)) d: EstadoDto) {
     return this.proyectos.cambiarEstado(u, id, d);
+  }
+
+  @Put('proyectos/:id/empresa')
+  @ApiOperation({ summary: 'Comparte el proyecto con una de mis empresas (o deja de compartirlo con null)' })
+  compartir(@UsuarioActual() u: UsuarioToken, @Param('id', ParseUUIDPipe) id: string, @Body(new ZodPipe(compartirSchema)) d: CompartirDto) {
+    return this.proyectos.compartir(u, id, d.organizacionId);
   }
 
   @Post('proyectos/:id/requisitos/:requisitoId')

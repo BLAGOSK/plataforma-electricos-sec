@@ -56,6 +56,8 @@ export const filtrosProyectosSchema = z.object({
   q: z.string().trim().max(100).optional(),
   estado: z.enum(ESTADOS_PROYECTO).optional(),
   tipoTEId: z.string().uuid().optional(),
+  /** mios = creados por mí · empresa = de otras personas, compartidos con mis empresas */
+  ambito: z.enum(['todos', 'mios', 'empresa']).default('todos'),
 });
 export type FiltrosProyectosDto = z.infer<typeof filtrosProyectosSchema>;
 
@@ -89,3 +91,6 @@ export type NuevaRevisionDto = z.infer<typeof nuevaRevisionSchema>;
 export function revisionValida(esquema: 'LETRAS' | 'NUMEROS', codigo: string): boolean {
   return esquema === 'LETRAS' ? /^[A-Z]{1,2}$/.test(codigo) : /^\d{1,3}$/.test(codigo);
 }
+
+export const compartirSchema = z.object({ organizacionId: z.string().uuid('Empresa inválida').nullable() });
+export type CompartirDto = z.infer<typeof compartirSchema>;
