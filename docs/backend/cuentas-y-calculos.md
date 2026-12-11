@@ -162,7 +162,14 @@ los **videos con material descargable**, las **solicitudes de extensiones**, la 
   resolverse. El administrador tiene todas las extensiones activas.
 - **Normativa y videos:** el administrador publica y edita (multipart: `archivo` para normativa,
   `materiales` para videos; los arreglos `tiposTE` y `quitar` van como JSON). Al reemplazar o quitar
-  un archivo se borra del almacenamiento. Los enlaces de video solo pueden ser de YouTube o Vimeo.
+  un archivo se borra del almacenamiento.
+- **Videos por enlace (sin almacenarlos):** en Contenidos se pega el enlace o el código `<iframe>` de
+  «Insertar» de YouTube, Vimeo (también no listados), Google Drive, OneDrive, SharePoint/Microsoft
+  Stream, Loom, Dailymotion o un archivo `.mp4`/`.webm` público. `resolverVideo()`
+  (`packages/shared/src/video.ts`) reconoce la plataforma, arma la URL de inserción y se usa en la web
+  (vista previa en el formulario y reproductor) y en la API (valida y guarda la URL normalizada). Solo
+  se insertan URLs construidas para esas plataformas. El video debe estar público o compartido con
+  quienes lo verán (en Drive, «Cualquier persona con el enlace»).
 - **Métricas:** usuarios por estado, solicitudes pendientes, proyectos por estado y tipo, reuniones
   próximas, documentos, registros reales de los últimos 6 meses y contenido reciente.
 

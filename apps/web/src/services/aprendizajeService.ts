@@ -6,6 +6,7 @@ import type {
   Video,
   VideoPayload,
 } from '@/types/aprendizaje';
+import { resolverVideo } from '@electricos/shared';
 import { coincide } from '@/utils/texto';
 import { documentoNormativoDesdeApi, documentoNormativoFormData, videoDesdeApi, videoFormData, type DocumentoNormativoApi, type VideoApi } from './api/aprendizaje';
 import { archivoDesdeFile } from './archivos';
@@ -25,15 +26,12 @@ function videoPorId(id: string): Video {
   return v;
 }
 
-/** Convierte un enlace de YouTube/Vimeo en URL de inserción. Devuelve undefined si no se reconoce. */
+/**
+ * Convierte el enlace (o el código <iframe>) de YouTube, Vimeo, Google Drive, OneDrive, SharePoint,
+ * Loom, Dailymotion o un archivo .mp4/.webm en la URL para insertar. Devuelve undefined si no se reconoce.
+ */
 export function aEmbedUrl(url: string): string | undefined {
-  const u = url.trim();
-  if (!u) return undefined;
-  const yt = u.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);
-  if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}`;
-  const vimeo = u.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-  if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}`;
-  return undefined;
+  return resolverVideo(url)?.embedUrl;
 }
 
 const aprendizajeMock = {

@@ -50,7 +50,7 @@ export function VideosPage() {
           {videos.map((v) => (
             <Link key={v.id} to={`/aprendizaje/videos/${v.id}`} className="group">
               <Card className="h-full overflow-hidden transition-shadow group-hover:shadow-md">
-                <VideoThumb id={v.id} titulo={v.titulo} duracionSeg={v.duracionSeg} />
+                <VideoThumb id={v.id} titulo={v.titulo} duracionSeg={v.duracionSeg} embedUrl={v.embedUrl} />
                 <div className="space-y-2 p-4">
                   <p className="text-xs font-medium uppercase tracking-wide text-brand-700">{etiquetaCategoriaVideo[v.categoria]}</p>
                   <h3 className="line-clamp-2 font-semibold text-slate-900 group-hover:text-brand-800">{v.titulo}</h3>

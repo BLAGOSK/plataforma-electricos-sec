@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Save } from 'lucide-react';
-import { aEmbedUrl, aprendizajeService } from '@/services/aprendizajeService';
+import { PLATAFORMAS_VIDEO, resolverVideo } from '@electricos/shared';
+import { ReproductorExterno } from '@/features/aprendizaje/components/ReproductorExterno';
+import { aprendizajeService } from '@/services/aprendizajeService';
 import type { CategoriaVideo, Video, VideoPayload } from '@/types/aprendizaje';
 import { categoriasVideo, formatDuracion } from '@/features/aprendizaje/constantes';
 import { FileDropzone } from '@/components/FileDropzone';
@@ -62,11 +64,12 @@ export function VideoModal({ abierto, video, onClose }: Props) {
   }, [abierto, video]);
 
   const seg = aSegundos(duracion);
-  const embed = url.trim() ? aEmbedUrl(url) : undefined;
+  const externo = url.trim() ? resolverVideo(url) : null;
+  const embed = externo?.embedUrl;
   const errores = {
     titulo: !f.titulo.trim() ? 'Ingresa el título' : undefined,
     duracion: !seg ? 'Formato mm:ss o h:mm:ss' : undefined,
-    url: url.trim() && !embed ? 'Usa un enlace de YouTube o Vimeo' : undefined,
+    url: url.trim() && !embed ? `Enlace no reconocido. Usa ${PLATAFORMAS_VIDEO}.` : undefined,
   };
 
   const guardar = async () => {
@@ -120,9 +123,18 @@ export function VideoModal({ abierto, video, onClose }: Props) {
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           error={errores.url}
-          placeholder="https://www.youtube.com/watch?v=…"
-          hint={embed ? 'Se insertará el reproductor de la plataforma de video.' : 'Opcional. Sin enlace se muestra un reproductor simulado.'}
+          placeholder="https://www.youtube.com/watch?v=… o el código <iframe> de «Insertar»"
+          hint={
+            externo
+              ? `Se reproducirá desde ${externo.nombre}. Revisa la vista previa: el video debe estar público o compartido.`
+              : `Opcional. Pega el enlace de ${PLATAFORMAS_VIDEO}. Sin enlace se muestra un reproductor simulado.`
+          }
         />
+        {externo && (
+          <div className="mx-auto w-full max-w-md">
+            <ReproductorExterno externo={externo} titulo={`Vista previa: ${f.titulo || 'video'}`} />
+          </div>
+        )}
         <SelectorTiposTE value={f.tiposTE} onChange={(ids) => setF({ ...f, tiposTE: ids })} />
         <Field id="materiales" label="Material de apoyo descargable">
           <div className="space-y-2">

@@ -84,7 +84,7 @@ export function VideoDetallePage() {
             {relacionados.map((v) => (
               <li key={v.id}>
                 <Link to={`/aprendizaje/videos/${v.id}`} className="group flex gap-3">
-                  <VideoThumb id={v.id} titulo="" duracionSeg={v.duracionSeg} className="w-32 shrink-0 rounded-lg [&>span:nth-of-type(1)]:h-8 [&>span:nth-of-type(1)]:w-8" />
+                  <VideoThumb id={v.id} titulo="" duracionSeg={v.duracionSeg} embedUrl={v.embedUrl} className="w-32 shrink-0 rounded-lg [&>span:nth-of-type(1)]:h-8 [&>span:nth-of-type(1)]:w-8" />
                   <span className="min-w-0">
                     <span className="line-clamp-2 text-sm font-medium text-slate-900 group-hover:text-brand-800">{v.titulo}</span>
                     <span className="mt-0.5 block text-xs text-slate-500">{v.autor}</span>
