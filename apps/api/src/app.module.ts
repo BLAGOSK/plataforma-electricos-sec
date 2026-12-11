@@ -4,8 +4,10 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ConfigModule } from './config/config.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { CatalogoModule } from './modules/catalogo/catalogo.module';
 import { HealthModule } from './modules/health/health.module';
 import { MemoriasModule } from './modules/memorias/memorias.module';
+import { ProyectosModule } from './modules/proyectos/proyectos.module';
 import { OrganizacionesModule } from './modules/organizaciones/organizaciones.module';
 import { UsuariosModule } from './modules/usuarios/usuarios.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -23,6 +25,8 @@ import { StorageModule } from './storage/storage.module';
     UsuariosModule,
     AdminModule,
     OrganizacionesModule,
+    CatalogoModule,
+    ProyectosModule,
     MemoriasModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Upload } from 'lucide-react';
 import { useUsuario } from '@/features/auth/context/AuthContext';
 import { documentosService, revisionInicial, revisionValida } from '@/services/documentosService';
+import { USE_MOCKS } from '@/services/http';
 import type { CategoriaDocumento, EsquemaRevision } from '@/types/documento';
 import type { DocumentoRequerido } from '@/types/tipoTE';
 import { FileDropzone } from '@/components/FileDropzone';
@@ -92,7 +93,7 @@ export function NuevoDocumentoModal({ abierto, onClose, proyectoId, requisitos, 
       onClose={onClose}
       size="lg"
       titulo="Subir documento"
-      descripcion="La carga es simulada: el archivo no se almacena en un servidor."
+      descripcion={USE_MOCKS ? 'La carga es simulada: el archivo no se almacena en un servidor.' : 'El archivo se guarda en el proyecto y queda como revisión vigente.'}
       footer={
         <>
           <Button variant="outline" onClick={onClose}>

@@ -1,5 +1,5 @@
 import { db, guardarDb } from '@/mocks/db';
-import type { EstadoProyecto } from '@/types/proyecto';
+import type { EstadoProyecto, ProyectoResumen } from '@/types/proyecto';
 import type { SolicitudExtension } from '@/types/extension';
 import type { EstadoUsuario, Rol, Usuario } from '@/types/usuario';
 import { coincide } from '@/utils/texto';
@@ -8,6 +8,8 @@ import { emitirCambio } from './eventos';
 import { http, USE_MOCKS } from './http';
 import { clonar, delay, ServiceError } from './mockDelay';
 import { notificacionesService } from './notificacionesService';
+import { proyectosService } from './proyectosService';
+import { tiposTEService } from './tiposTEService';
 
 export interface FiltrosUsuarios {
   q?: string;
@@ -57,11 +59,17 @@ export const adminService = {
     const usuariosPorEstado: Record<EstadoUsuario, number> = { pendiente: 0, aprobado: 0, rechazado: 0, suspendido: 0 };
     db.usuarios.filter((u) => u.rol === 'electrico').forEach((u) => usuariosPorEstado[u.estado]++);
 
-    const proyectosPorEstado: Record<EstadoProyecto, number> = { borrador: 0, en_desarrollo: 0, listo_para_declarar: 0, declarado: 0 };
-    db.proyectos.forEach((p) => proyectosPorEstado[p.estado]++);
+    // Con la API, usuarios, proyectos y tipos TE vienen del servidor; el resto aún es simulado
+    const [proyectos, tipos] = USE_MOCKS
+      ? [db.proyectos, db.tiposTE]
+      : await Promise.all([proyectosService.listar({ rol: 'admin' } as Usuario), tiposTEService.listar()]);
+    if (!USE_MOCKS) Object.assign(usuariosPorEstado, await adminService.contarUsuariosPorEstado());
 
-    const proyectosPorTipo = db.tiposTE
-      .map((t) => ({ codigo: t.codigo, nombre: t.nombre, total: db.proyectos.filter((p) => p.tipoTEId === t.id).length }))
+    const proyectosPorEstado: Record<EstadoProyecto, number> = { borrador: 0, en_desarrollo: 0, listo_para_declarar: 0, declarado: 0 };
+    proyectos.forEach((p) => proyectosPorEstado[p.estado]++);
+
+    const proyectosPorTipo = tipos
+      .map((t) => ({ codigo: t.codigo, nombre: t.nombre, total: proyectos.filter((p) => p.tipoTEId === t.id).length }))
       .sort((a, b) => b.total - a.total);
 
     const hoy = new Date();
@@ -84,11 +92,11 @@ export const adminService = {
     return {
       usuariosPorEstado,
       solicitudesPendientes: db.solicitudesExtension.filter((s) => s.estado === 'pendiente').length,
-      totalProyectos: db.proyectos.length,
+      totalProyectos: proyectos.length,
       proyectosPorEstado,
       proyectosPorTipo,
       reunionesAgendadas: db.reuniones.filter((r) => r.estado === 'agendada').length,
-      totalDocumentos: db.documentos.length,
+      totalDocumentos: USE_MOCKS ? db.documentos.length : (proyectos as ProyectoResumen[]).reduce((n, p) => n + p.totalDocumentos, 0),
       registrosPorMes,
       contenidoReciente,
     };

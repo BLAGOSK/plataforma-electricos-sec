@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router-dom';
 import { BookOpen, FolderKanban, ShieldCheck, Users } from 'lucide-react';
+import { USE_MOCKS } from '@/services/http';
 import { DETALLE_BUILD, ETIQUETA_VERSION } from '@/utils/version';
 import { Logo } from './Logo';
 
@@ -39,7 +40,8 @@ export function AuthLayout() {
           </ul>
         </div>
         <p className="relative text-xs text-brand-300/70" title={DETALLE_BUILD}>
-          {ETIQUETA_VERSION} · Los datos mostrados son simulados.
+          {ETIQUETA_VERSION}
+          {USE_MOCKS && ' · Los datos mostrados son simulados.'}
         </p>
       </aside>
 

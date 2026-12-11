@@ -1,7 +1,10 @@
 import { db } from '@/mocks/db';
 import type { Usuario } from '@/types/usuario';
 import { coincide } from '@/utils/texto';
+import { adminService } from './adminService';
+import { USE_MOCKS } from './http';
 import { delay } from './mockDelay';
+import { proyectosService } from './proyectosService';
 
 export type GrupoBusqueda = 'Proyectos' | 'Normativa' | 'Videos' | 'Asesores' | 'Páginas' | 'Usuarios';
 
@@ -47,14 +50,16 @@ export const busquedaService = {
       .slice(0, LIMITE_POR_GRUPO)
       .map((p) => ({ id: `pag-${p.to}`, grupo: 'Páginas', titulo: p.titulo, subtitulo: p.to, to: p.to }));
 
+    const usuarios = esAdmin ? (USE_MOCKS ? db.usuarios : await adminService.listarUsuarios({ q: consulta }).catch(() => [])) : [];
     const resUsuarios: ResultadoBusqueda[] = esAdmin
-      ? db.usuarios
+      ? usuarios
           .filter((u) => coincide(consulta, u.nombre, u.rut, u.email))
           .slice(0, LIMITE_POR_GRUPO)
           .map((u) => ({ id: u.id, grupo: 'Usuarios', titulo: u.nombre, subtitulo: `${u.rut} · ${u.email}`, to: `/admin/usuarios/${u.id}` }))
       : [];
 
-    const resProyectos: ResultadoBusqueda[] = db.proyectos
+    const proyectos = USE_MOCKS ? db.proyectos : await proyectosService.listar(usuario, { q: consulta }).catch(() => []);
+    const resProyectos: ResultadoBusqueda[] = proyectos
       .filter((p) => esAdmin || p.usuarioId === usuario.id)
       .filter((p) => coincide(consulta, p.nombre, p.codigo, p.cliente.nombre, p.comuna))
       .slice(0, LIMITE_POR_GRUPO)

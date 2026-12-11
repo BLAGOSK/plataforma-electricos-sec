@@ -93,9 +93,30 @@ cambiar roles, quitar miembros, salir y eliminar. Requiere `VITE_USE_MOCKS=false
 | `GET /api/organizaciones/invitaciones` · `POST …/invitaciones/:invId/aceptar` · `/rechazar` | Invitaciones recibidas. |
 | `POST /api/memorias/compartir` | `{ ids, organizacionId \| null }`. |
 
+## Proyectos y control documental
+
+Con `VITE_USE_MOCKS=false`, **proyectos**, **documentos con revisiones** y el **catálogo de tipos TE**
+usan la API y PostgreSQL; los archivos se guardan en el almacenamiento S3 (MinIO en desarrollo).
+
+| Endpoint | Descripción |
+|---|---|
+| `GET/POST /api/proyectos` · `GET/PUT/DELETE /api/proyectos/:id` | Listar (filtros `q`, `estado`, `tipoTEId`), crear (código `PRY-AAAA-NNN`), editar, borrado lógico. |
+| `GET /api/proyectos/conteo` · `PATCH /api/proyectos/:id/estado` | Conteo por estado · cambio de estado («declarado» exige folio SEC). |
+| `POST /api/proyectos/:id/requisitos/:requisitoId` | Marca o desmarca un requisito del checklist de apoyo. |
+| `GET/POST /api/proyectos/:id/documentos` | Documentos con revisiones · subir documento (multipart, campo `archivo`). |
+| `GET/DELETE /api/documentos/:id` · `POST /api/documentos/:id/revisiones` | Detalle · eliminar · nueva revisión (queda como única vigente). |
+| `GET /api/tipos-te` · `POST/PUT/DELETE /api/tipos-te/:id` (admin) | Catálogo de tipos TE. |
+
+- El eléctrico ve y gestiona sus proyectos; el administrador ve todos. Un proyecto ajeno responde 404.
+- Archivos: formatos de `EXTENSIONES_PERMITIDAS` (`packages/shared`), máximo `MAX_UPLOAD_MB`. Se ven y
+  descargan con URLs prefirmadas de 1 hora incluidas en el listado.
+- Revisiones inmutables (A, B… o 0, 1…); no se repite un código y solo una queda vigente.
+- Subir documentación a un proyecto en borrador lo pasa a «en desarrollo».
+- Los cálculos guardados con un proyecto de la base quedan enlazados por clave foránea.
+
 ## Pendiente
 
-- Migrar a la API los demás módulos (proyectos, solicitudes de extensiones, notificaciones…). Mientras
+- Migrar a la API los demás módulos (asesorías, chat, aprendizaje, solicitudes de extensiones, notificaciones…). Mientras
   tanto, con `VITE_USE_MOCKS=false` las extensiones quedan habilitadas para toda cuenta aprobada.
 - Verificación de correo, recuperación de contraseña y Google/Microsoft (OAuth).
 - Enviar por correo la invitación a una empresa (hoy se ve dentro de la plataforma).

@@ -74,8 +74,9 @@ export class StorageService implements OnModuleInit {
     return { objectKey, nombreOriginal: sanearNombreArchivo(nombreOriginal), mimeType, tamano: contenido.length, sha256 };
   }
 
-  async urlDescarga(objectKey: string, nombreArchivo: string, inline = false): Promise<UrlDescarga> {
-    const ttl = this.env.PRESIGN_TTL_SEG;
+  /** `ttlSeg` permite URLs más largas para listados que el usuario deja abiertos (máx. 1 h). */
+  async urlDescarga(objectKey: string, nombreArchivo: string, inline = false, ttlSeg?: number): Promise<UrlDescarga> {
+    const ttl = Math.min(ttlSeg ?? this.env.PRESIGN_TTL_SEG, 3600);
     const nombre = encodeURIComponent(sanearNombreArchivo(nombreArchivo));
     const url = await getSignedUrl(
       this.clientePublico,
