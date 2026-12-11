@@ -7,7 +7,7 @@ export function PliegoRicLink({ documento }: { documento: Pick<DocumentoNormativ
   return (
     <Link
       to={`/aprendizaje/pliegos/${documento.id}`}
-      className="group flex items-center gap-3 rounded-lg border border-slate-200 p-3 transition-colors hover:border-brand-300 hover:bg-brand-50/40"
+      className="group flex min-w-0 items-center gap-3 rounded-lg border border-slate-200 p-3 transition-colors hover:border-brand-300 hover:bg-brand-50/40"
     >
       <span className="rounded-md bg-emerald-50 p-2 text-emerald-700">
         <BookOpen className="h-4 w-4" />
