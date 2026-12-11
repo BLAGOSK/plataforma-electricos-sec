@@ -22,6 +22,17 @@ const bloqueSchema = z
   })
   .refine(horarioValido, 'Horario inválido: usa HH:mm y una hora de término posterior a la de inicio');
 
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+const fechaValida = (v: string) => FECHA.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v);
+
+export const bloqueoSchema = z
+  .object({
+    desde: z.string().refine(fechaValida, 'Fecha inválida (AAAA-MM-DD)'),
+    hasta: z.string().refine(fechaValida, 'Fecha inválida (AAAA-MM-DD)'),
+    motivo: z.string().trim().max(120).optional().transform((v) => v || undefined),
+  })
+  .refine((b) => b.desde <= b.hasta, 'La fecha de término del bloqueo debe ser igual o posterior a la de inicio');
+
 export const asesorSchema = z.object({
   nombre: z.string().trim().min(3, 'Ingresa el nombre').max(150),
   titulo: z.string().trim().min(3, 'Ingresa el título profesional').max(150),
@@ -35,9 +46,17 @@ export const asesorSchema = z.object({
   modalidades: z.array(z.enum(MODALIDADES)).min(1, 'Selecciona al menos una modalidad').max(2),
   tarifaHora: z.coerce.number().int().min(0).max(10_000_000),
   horario: z.array(bloqueSchema).max(50),
+  /** Opcional: si no se envía, se conservan los bloqueos actuales */
+  bloqueos: z.array(bloqueoSchema).max(50).optional(),
   activo: z.boolean().default(true),
 });
 export type AsesorDto = z.infer<typeof asesorSchema>;
+
+/** Lo que el asesor edita de su propio perfil (nombre, correo y estado los gestiona el administrador). */
+export const miPerfilAsesorSchema = asesorSchema
+  .pick({ titulo: true, bio: true, especialidades: true, tiposTE: true, aniosExperiencia: true, region: true, comuna: true, modalidades: true, tarifaHora: true, horario: true })
+  .extend({ bloqueos: z.array(bloqueoSchema).max(50) });
+export type MiPerfilAsesorDto = z.infer<typeof miPerfilAsesorSchema>;
 
 const proyectoOpcional = z
   .string()

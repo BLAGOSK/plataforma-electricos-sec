@@ -11,6 +11,13 @@ export interface BloqueHorario {
   fin: string;
 }
 
+/** Días sin atención (vacaciones, terreno), en fechas "AAAA-MM-DD" con ambos extremos incluidos. */
+export interface BloqueoAgenda {
+  desde: string;
+  hasta: string;
+  motivo?: string;
+}
+
 export interface Asesor {
   id: ID;
   nombre: string;
@@ -29,6 +36,7 @@ export interface Asesor {
   calificacion: number;
   totalResenas: number;
   horario: BloqueHorario[];
+  bloqueos?: BloqueoAgenda[];
   activo: boolean;
   /** Con servidor: hay una cuenta con el mismo correo que responde el chat y las solicitudes */
   cuentaVinculada?: boolean;
@@ -144,3 +152,9 @@ export interface NuevaSolicitudPayload {
 }
 
 export type AsesorPayload = Omit<Asesor, 'id' | 'calificacion' | 'totalResenas'>;
+
+/** Lo que el asesor edita de su propio perfil (nombre, correo y estado los gestiona el administrador). */
+export type MiPerfilAsesorPayload = Pick<
+  Asesor,
+  'titulo' | 'bio' | 'especialidades' | 'tiposTE' | 'aniosExperiencia' | 'region' | 'comuna' | 'modalidades' | 'tarifaHora' | 'horario'
+> & { bloqueos: BloqueoAgenda[] };

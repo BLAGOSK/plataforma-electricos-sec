@@ -2,6 +2,7 @@ import { db, guardarDb, nuevoId } from '@/mocks/db';
 import type {
   Asesor,
   AsesorPayload,
+  MiPerfilAsesorPayload,
   DiaDisponible,
   DisponibilidadAsesor,
   Modalidad,
@@ -54,11 +55,10 @@ export interface ReunionDetalle extends Reunion {
   usuarioNombre?: string;
 }
 
-/** Perfil de asesor vinculado a la cuenta: puede responder solicitudes y chats. */
-export interface PerfilAsesorPropio {
-  id: string;
-  nombre: string;
-  activo: boolean;
+/** Resultado de guardar el perfil propio: cuántas reuniones ya agendadas caen en días bloqueados. */
+export interface PerfilAsesorGuardado {
+  asesor: Asesor;
+  reunionesEnBloqueos: number;
 }
 
 const DIAS_AGENDA = 21;
@@ -96,6 +96,8 @@ function calcularDisponibilidad(asesor: Asesor, dias = DIAS_AGENDA): DiaDisponib
     const dia = new Date();
     dia.setHours(0, 0, 0, 0);
     dia.setDate(dia.getDate() + i);
+    const fecha = fechaLocal(dia);
+    if (asesor.bloqueos?.some((b) => b.desde <= fecha && fecha <= b.hasta)) continue;
     const bloques = asesor.horario.filter((b) => b.diaSemana === dia.getDay());
     if (!bloques.length) continue;
     const slots = bloques.flatMap((b) => {
@@ -111,7 +113,7 @@ function calcularDisponibilidad(asesor: Asesor, dias = DIAS_AGENDA): DiaDisponib
       }
       return lista;
     });
-    resultado.push({ fecha: fechaLocal(dia), slots });
+    resultado.push({ fecha, slots });
   }
   return resultado;
 }
@@ -177,8 +179,12 @@ const asesoriasMock = {
   },
 
   /** En la demo los asesores responden solos; con servidor, la cuenta vinculada al perfil. */
-  async perfilAsesor(): Promise<PerfilAsesorPropio | null> {
+  async perfilAsesor(): Promise<Asesor | null> {
     return null;
+  },
+
+  async guardarPerfilAsesor(_payload: MiPerfilAsesorPayload): Promise<PerfilAsesorGuardado> {
+    throw new ServiceError('En la demo no hay cuentas de asesor: edita los asesores desde Administración');
   },
 
   async responderSolicitud(_solicitudId: string, _aceptar: boolean): Promise<void> {
@@ -400,7 +406,16 @@ const asesoriasApi: typeof asesoriasMock = {
   disponibilidad: (asesorId) => http<DiaDisponible[]>(`/asesores/${encodeURIComponent(asesorId)}/disponibilidad`),
 
   async perfilAsesor() {
-    return (await http<{ asesor: PerfilAsesorPropio | null }>('/asesorias/perfil')).asesor;
+    const { asesor } = await http<{ asesor: AsesorApi | null }>('/asesorias/perfil');
+    return asesor ? asesorDesdeApi(asesor) : null;
+  },
+  async guardarPerfilAsesor(payload) {
+    const r = await http<{ asesor: AsesorApi; reunionesEnBloqueos: number }>('/asesorias/perfil', {
+      method: 'PUT',
+      body: JSON.stringify({ ...payload, modalidades: payload.modalidades.map(modalidadApi) }),
+    });
+    emitirCambio('asesorias');
+    return { asesor: asesorDesdeApi(r.asesor), reunionesEnBloqueos: r.reunionesEnBloqueos };
   },
   async responderSolicitud(solicitudId, aceptar) {
     await http(`/asesorias/solicitudes/${encodeURIComponent(solicitudId)}/${aceptar ? 'aceptar' : 'rechazar'}`, { method: 'POST', body: JSON.stringify({}) });
