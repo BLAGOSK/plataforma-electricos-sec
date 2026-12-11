@@ -4,6 +4,7 @@
  * En la Fase 2 puede alimentarse desde WebSockets/SSE sin cambiar las vistas.
  */
 import { useEffect, useState } from 'react';
+import { USE_MOCKS } from './http';
 
 export type Tema = 'usuarios' | 'extensiones' | 'notificaciones' | 'proyectos' | 'contenidos' | 'asesorias' | 'chat' | 'memorias' | 'empresas';
 
@@ -29,4 +30,23 @@ export function useVersion(tema: Tema): number {
     return suscribirCambios(tema, () => setVersion((v) => v + 1));
   }, [tema]);
   return version;
+}
+
+/**
+ * Con servidor, vuelve a cargar periódicamente las vistas del tema mientras la pestaña está visible
+ * (mensajes del chat, notificaciones). En la demo no hace nada: los cambios ocurren en el navegador.
+ */
+export function useSondeo(tema: Tema, intervaloMs: number, activo = true): void {
+  useEffect(() => {
+    if (USE_MOCKS || !activo) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') emitirCambio(tema);
+    }, intervaloMs);
+    const alVolver = () => document.visibilityState === 'visible' && emitirCambio(tema);
+    document.addEventListener('visibilitychange', alVolver);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', alVolver);
+    };
+  }, [tema, intervaloMs, activo]);
 }

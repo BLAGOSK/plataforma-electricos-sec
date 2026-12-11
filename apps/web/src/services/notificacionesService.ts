@@ -1,9 +1,11 @@
 import { db, guardarDb, nuevoId } from '@/mocks/db';
 import type { Notificacion } from '@/types/notificacion';
+import { notificacionDesdeApi, type NotificacionApi } from './api/asesorias';
 import { emitirCambio } from './eventos';
+import { http, USE_MOCKS } from './http';
 import { clonar, delay } from './mockDelay';
 
-export const notificacionesService = {
+const notificacionesMock = {
   async listar(usuarioId: string): Promise<Notificacion[]> {
     await delay(150);
     return clonar(
@@ -33,3 +35,23 @@ export const notificacionesService = {
     emitirCambio('notificaciones');
   },
 };
+
+/** Con servidor las notificaciones las crea el backend; `crear` solo refresca la campana. */
+const notificacionesApi: typeof notificacionesMock = {
+  async listar(usuarioId) {
+    return (await http<NotificacionApi[]>('/notificaciones')).map((n) => notificacionDesdeApi(n, usuarioId));
+  },
+  async marcarLeida(id) {
+    await http(`/notificaciones/${encodeURIComponent(id)}/leida`, { method: 'POST' });
+    emitirCambio('notificaciones');
+  },
+  async marcarTodasLeidas() {
+    await http('/notificaciones/leidas', { method: 'POST' });
+    emitirCambio('notificaciones');
+  },
+  crear() {
+    emitirCambio('notificaciones');
+  },
+};
+
+export const notificacionesService = USE_MOCKS ? notificacionesMock : notificacionesApi;

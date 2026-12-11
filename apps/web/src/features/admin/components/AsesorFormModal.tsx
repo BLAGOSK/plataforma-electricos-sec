@@ -104,7 +104,21 @@ export function AsesorFormModal({ abierto, asesor, onClose }: { abierto: boolean
           {error && <Alert tipo="error">{error}</Alert>}
           <Input label="Nombre completo" required value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} error={intentado ? errores.nombre : undefined} />
           <Input label="Título profesional" value={f.titulo} onChange={(e) => setF({ ...f, titulo: e.target.value })} />
-          <Input label="Correo" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} error={intentado ? errores.email : undefined} />
+          <Input
+            label="Correo"
+            type="email"
+            required
+            value={f.email}
+            onChange={(e) => setF({ ...f, email: e.target.value })}
+            error={intentado ? errores.email : undefined}
+            hint={
+              asesor?.cuentaVinculada === undefined
+                ? undefined
+                : asesor.cuentaVinculada
+                  ? 'Vinculado a la cuenta con este correo: responde el chat y las solicitudes.'
+                  : 'Cuando exista una cuenta con este correo, se vinculará al guardar y podrá responder el chat.'
+            }
+          />
           <Textarea label="Biografía" rows={3} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} />
           <Input label="Especialidades" value={especialidades} onChange={(e) => setEspecialidades(e.target.value)} hint="Separadas por coma" />
           <SelectorTiposTE label="Experiencia en tipos TE" value={f.tiposTE} onChange={(ids) => setF({ ...f, tiposTE: ids })} />

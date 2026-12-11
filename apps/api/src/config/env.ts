@@ -20,6 +20,25 @@ export const envSchema = z.object({
   /** true si la API está detrás de un proxy inverso (IP real para límites de intentos y auditoría) */
   TRUST_PROXY: booleano.default('false'),
 
+  /** Zona horaria de la agenda de asesorías (horarios de atención y bloques) */
+  ZONA_HORARIA: z
+    .string()
+    .default('America/Santiago')
+    .refine((z) => {
+      try {
+        new Intl.DateTimeFormat('es-CL', { timeZone: z });
+        return true;
+      } catch {
+        return false;
+      }
+    }, 'Zona horaria desconocida'),
+
+  /**
+   * Base de las salas de videollamada de las reuniones (una sala por reunión: <base>/ElectricosSEC-<id>).
+   * Por defecto Jitsi Meet; vacío = sin enlace.
+   */
+  VIDEO_URL_BASE: z.preprocess((v) => (v === undefined ? 'https://meet.jit.si' : v === '' ? null : v), z.string().url().nullable()),
+
   /** Vacío = AWS S3. Con valor = MinIO u otro proveedor compatible. */
   S3_ENDPOINT: opcional(z.string().url()),
   /** Endpoint que verá el navegador en las URLs prefirmadas (si difiere del interno). */

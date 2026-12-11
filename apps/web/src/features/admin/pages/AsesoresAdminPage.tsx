@@ -73,7 +73,10 @@ export function AsesoresAdminPage() {
                         <Link to={`/asesorias/asesores/${a.id}`} className="font-medium text-slate-900 hover:text-brand-700">
                           {a.nombre}
                         </Link>
-                        <p className="truncate text-xs text-slate-500">{a.titulo}</p>
+                        <p className="truncate text-xs text-slate-500">
+                          {a.titulo}
+                          {a.cuentaVinculada === false && <span className="text-amber-700"> · sin cuenta vinculada</span>}
+                        </p>
                       </div>
                     </div>
                   </Td>

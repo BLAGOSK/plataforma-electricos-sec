@@ -3,10 +3,12 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { ConfigModule } from './config/config.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { AsesoriasModule } from './modules/asesorias/asesorias.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CatalogoModule } from './modules/catalogo/catalogo.module';
 import { HealthModule } from './modules/health/health.module';
 import { MemoriasModule } from './modules/memorias/memorias.module';
+import { NotificacionesModule } from './modules/notificaciones/notificaciones.module';
 import { ProyectosModule } from './modules/proyectos/proyectos.module';
 import { OrganizacionesModule } from './modules/organizaciones/organizaciones.module';
 import { UsuariosModule } from './modules/usuarios/usuarios.module';
@@ -21,6 +23,7 @@ import { StorageModule } from './storage/storage.module';
     // Límite general por IP; los endpoints de autenticación tienen límites más estrictos (@Throttle).
     ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 300 }]),
     HealthModule,
+    NotificacionesModule,
     AuthModule,
     UsuariosModule,
     AdminModule,
@@ -28,6 +31,7 @@ import { StorageModule } from './storage/storage.module';
     CatalogoModule,
     ProyectosModule,
     MemoriasModule,
+    AsesoriasModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

@@ -4,6 +4,7 @@
  * - Admin inicial: SEED_ADMIN_NOMBRE, SEED_ADMIN_RUT, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD (obligatorias).
  * - Catálogo de ejemplo (tipos TE, normativa, material, extensiones), marcado como referencial.
  * - Datos demo (usuarios, proyectos, revisiones, solicitudes) si SEED_DEMO=true; contraseña: SEED_DEMO_PASSWORD.
+ * - Directorio de asesores demo y la cuenta asesor@demo.cl (se crean si aún no hay asesores).
  *
  * Es idempotente: el admin se actualiza; el catálogo y los datos demo se omiten si ya existen.
  * Uso: npm run db:seed   (o `npm run db:reset` para recrear la base completa)
@@ -18,6 +19,7 @@ import * as argon2 from 'argon2';
 import { normalizarRut, passwordAceptable, sanearNombreArchivo, validarRut } from '@electricos/shared';
 import { asegurarBucket, crearClienteS3 } from '../src/storage/s3';
 import { extensiones, material, normativa, tiposTE } from './seed-data/catalogo';
+import { asesoresDemo, cuentaAsesorDemo } from './seed-data/asesores';
 import { proyectosDemo, solicitudesDemo, usuariosDemo } from './seed-data/demo';
 
 const prisma = new PrismaClient();
@@ -308,12 +310,51 @@ async function seedDemo(adminId: string) {
   });
 }
 
+async function seedAsesores() {
+  if ((process.env.SEED_DEMO ?? 'true') !== 'true') return;
+  if ((await prisma.asesor.count()) > 0) {
+    console.log('• Asesores ya existentes: se omiten');
+    return;
+  }
+  const password = requerida('SEED_DEMO_PASSWORD');
+  if (!passwordAceptable(password)) throw new Error('SEED_DEMO_PASSWORD es débil');
+  const cuenta = await prisma.user.upsert({
+    where: { email: cuentaAsesorDemo.email },
+    update: {},
+    create: {
+      nombreCompleto: cuentaAsesorDemo.nombreCompleto,
+      rut: normalizarRut(cuentaAsesorDemo.rut),
+      email: cuentaAsesorDemo.email,
+      passwordHash: await argon2.hash(password),
+      rol: 'ASESOR',
+      estado: 'APROBADO',
+      estadoActualizadoAt: haceDias(120),
+      consentimientoAt: haceDias(120),
+      consentimientoVersion: VERSION_CONSENTIMIENTO,
+    },
+  });
+  const tipos = await prisma.tipoTE.findMany({ select: { id: true, codigo: true } });
+  for (const a of asesoresDemo) {
+    const { resenas, tiposTE, ...datos } = a;
+    await prisma.asesor.create({
+      data: {
+        ...datos,
+        usuarioId: a.email === cuenta.email ? cuenta.id : null,
+        tiposTE: tiposTE.map((c) => tipos.find((t) => t.codigo === c)?.id).filter((id): id is string => !!id),
+        resenas: { create: resenas.map((r) => ({ autorNombre: r.autor, calificacion: r.calificacion, comentario: r.comentario, aspectos: r.aspectos, createdAt: haceDias(r.hace) })) },
+      },
+    });
+  }
+  console.log(`✔ Asesores demo: ${asesoresDemo.length} (cuenta ${cuentaAsesorDemo.email})`);
+}
+
 async function main() {
   const creado = await asegurarBucket(s3, BUCKET);
   if (creado) console.log(`✔ Bucket "${BUCKET}" creado`);
   const admin = await seedAdmin();
   await seedCatalogo();
   await seedDemo(admin.id);
+  await seedAsesores();
   console.log('Seed completado.');
 }
 

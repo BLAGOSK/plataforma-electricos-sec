@@ -38,6 +38,10 @@ Frontend completo con datos simulados: autenticación por rol, proyectos con con
 
 ## Fase 5 — Chat y videollamada en tiempo real
 
+> ✅ Adelantado: chat persistente entre usuario y asesor con adjuntos en S3 (consulta periódica),
+> agenda calculada en el servidor, reuniones con sala de Jitsi Meet, reseñas y notificaciones
+> (ver `docs/backend/cuentas-y-calculos.md`).
+
 - Mensajería en tiempo real con WebSockets (Socket.IO) o un servicio gestionado; estados de entrega y lectura, indicador de escritura real.
 - Adjuntos en el chat usando el almacenamiento de la Fase 4.
 - Videollamada con WebRTC mediante un proveedor (LiveKit, Daily, Twilio, Jitsi auto-hospedado): sala de espera, compartir pantalla y grabación opcional con consentimiento.
