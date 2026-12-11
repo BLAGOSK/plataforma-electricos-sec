@@ -1,0 +1,150 @@
+import { useMemo, useState } from 'react';
+import { FileSpreadsheet, FileText, FolderOpen, Trash2 } from 'lucide-react';
+import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Select, Table, TBody, Td, Th, THead, Tr } from '@/components/ui';
+import { formatFechaHora } from '@/utils/format';
+import { useContextoInforme } from './contextoInforme';
+import { DatosInformeModal, type AccionInforme } from './DatosInformeModal';
+import { memoriasStore, useMemorias } from './memoriasStore';
+
+type Alcance = 'extension' | 'proyecto' | 'todas';
+
+/**
+ * Cálculos guardados (memorias) con selección múltiple para armar un informe o un libro Excel.
+ * Permite combinar cálculos de distintas extensiones en un mismo informe del proyecto.
+ */
+export function MemoriasGuardadas({ extension }: { extension: string }) {
+  const { proyecto } = useContextoInforme();
+  const todas = useMemorias();
+  const [alcance, setAlcance] = useState<Alcance>(proyecto ? 'proyecto' : 'extension');
+  const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
+  const [accion, setAccion] = useState<AccionInforme | null>(null);
+  const [soloUna, setSoloUna] = useState<string | null>(null);
+
+  const visibles = useMemo(
+    () =>
+      todas.filter((m) =>
+        alcance === 'todas' ? true : alcance === 'proyecto' ? !!proyecto && m.proyectoId === proyecto.id : m.memoria.extension === extension,
+      ),
+    [todas, alcance, extension, proyecto],
+  );
+  const elegidas = visibles.filter((m) => seleccion.has(m.id));
+  const paraInforme = soloUna ? visibles.filter((m) => m.id === soloUna) : elegidas.length ? elegidas : visibles;
+
+  const alternar = (id: string) =>
+    setSeleccion((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const todasMarcadas = visibles.length > 0 && visibles.every((m) => seleccion.has(m.id));
+
+  const abrir = (a: AccionInforme, id: string | null = null) => {
+    setSoloUna(id);
+    setAccion(a);
+  };
+
+  return (
+    <Card>
+      <CardHeader
+        title="Cálculos guardados"
+        description="Selecciona uno o varios cálculos (de cualquier herramienta) para generar un informe PDF o un libro Excel con los datos del instalador y del proyecto."
+        actions={
+          visibles.length > 0 && (
+            <>
+              {elegidas.length > 0 && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  icon={Trash2}
+                  onClick={() => {
+                    memoriasStore.eliminar(elegidas.map((m) => m.id));
+                    setSeleccion(new Set());
+                  }}
+                >
+                  Eliminar ({elegidas.length})
+                </Button>
+              )}
+              <Button size="sm" variant="outline" icon={FileSpreadsheet} onClick={() => abrir('excel')}>
+                Excel {elegidas.length ? `(${elegidas.length})` : '(todos)'}
+              </Button>
+              <Button size="sm" icon={FileText} onClick={() => abrir('informe')}>
+                Informe {elegidas.length ? `(${elegidas.length})` : '(todos)'}
+              </Button>
+            </>
+          )
+        }
+      />
+      <CardBody className="space-y-4">
+        <Select
+          containerClassName="max-w-sm"
+          label="Mostrar"
+          value={alcance}
+          onChange={(e) => {
+            setAlcance(e.target.value as Alcance);
+            setSeleccion(new Set());
+          }}
+          opciones={[
+            { value: 'extension', label: 'Cálculos de esta herramienta' },
+            ...(proyecto ? [{ value: 'proyecto', label: `Todo el proyecto «${proyecto.nombre}»` }] : []),
+            { value: 'todas', label: 'Todos los cálculos guardados' },
+          ]}
+        />
+        {visibles.length === 0 ? (
+          <EmptyState icon={FolderOpen} titulo="Sin cálculos guardados" descripcion="Calcula y presiona «Guardar cálculo» en los resultados." />
+        ) : (
+          <Table>
+            <THead>
+              <tr>
+                <Th className="w-10">
+                  <input
+                    type="checkbox"
+                    aria-label="Seleccionar todos"
+                    className="h-4 w-4 accent-brand-700"
+                    checked={todasMarcadas}
+                    onChange={() => setSeleccion(todasMarcadas ? new Set() : new Set(visibles.map((m) => m.id)))}
+                  />
+                </Th>
+                <Th>Cálculo</Th>
+                <Th>Resultado</Th>
+                <Th>Proyecto</Th>
+                <Th>Fecha</Th>
+                <Th className="relative">
+                  <span className="sr-only">Acciones</span>
+                </Th>
+              </tr>
+            </THead>
+            <TBody>
+              {visibles.map((m) => (
+                <Tr key={m.id}>
+                  <Td>
+                    <input type="checkbox" aria-label={`Seleccionar ${m.memoria.titulo}`} className="h-4 w-4 accent-brand-700" checked={seleccion.has(m.id)} onChange={() => alternar(m.id)} />
+                  </Td>
+                  <Td>
+                    <p className="font-medium text-slate-900">{m.memoria.titulo}</p>
+                    <p className="text-xs text-slate-500">{m.memoria.herramienta}</p>
+                  </Td>
+                  <Td>
+                    <div className="flex items-center gap-2">
+                      {m.memoria.cumple !== null && <Badge color={m.memoria.cumple ? 'green' : 'red'}>{m.memoria.cumple ? 'Cumple' : 'No cumple'}</Badge>}
+                      <span className="text-sm text-slate-700">{m.memoria.resumen}</span>
+                    </div>
+                  </Td>
+                  <Td className="whitespace-nowrap text-slate-600">{m.proyectoNombre ?? '—'}</Td>
+                  <Td className="whitespace-nowrap text-slate-600">{formatFechaHora(m.fecha)}</Td>
+                  <Td>
+                    <div className="flex justify-end gap-1">
+                      <Button size="sm" variant="ghost" icon={FileText} aria-label="Informe de este cálculo" onClick={() => abrir('informe', m.id)} />
+                      <Button size="sm" variant="ghost" icon={Trash2} aria-label="Eliminar cálculo" onClick={() => memoriasStore.eliminar([m.id])} />
+                    </div>
+                  </Td>
+                </Tr>
+              ))}
+            </TBody>
+          </Table>
+        )}
+      </CardBody>
+      <DatosInformeModal abierto={accion !== null} onClose={() => setAccion(null)} memorias={paraInforme.map((m) => m.memoria)} accion={accion ?? 'informe'} />
+    </Card>
+  );
+}

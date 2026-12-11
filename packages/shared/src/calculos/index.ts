@@ -4,3 +4,6 @@ export * from './conductoresTablas';
 export * from './disipacionTermica';
 export * from './disipacionTermicaTablas';
 export * from './interpolacion';
+export * from './alumbrado';
+export * from './caidaTension';
+export * from './cortocircuito';

@@ -351,24 +351,40 @@ export const extensiones = [
   {
     slug: 'caida-tension',
     nombre: 'Cálculo de caída de tensión',
-    descripcionCorta: 'Verifica la caída de tensión en alimentadores y circuitos.',
+    descripcionCorta: 'Caída de tensión por tramo y acumulada desde el empalme (RIC N°03 §5.1.3: 3 % alimentadores, 5 % total).',
     descripcion:
-      'Determina la caída de tensión porcentual de un circuito monofásico o trifásico según su longitud, sección, material y corriente, comparándola con el límite admisible.',
-    caracteristicas: ['Circuitos monofásicos y trifásicos', 'Conductores de cobre o aluminio', 'Comparación con límite admisible configurable'],
+      'Verifica la caída de tensión de alimentadores, subalimentadores y circuitos en serie, con resistencia a temperatura de servicio y reactancia, conductores de cobre o aluminio y conductores en paralelo. Sugiere la sección mínima por tramo y genera la memoria de cálculo en Excel o PDF.',
+    caracteristicas: [
+      'Ruta completa empalme → tablero → circuito, en 1Ø, 2Ø y 3Ø',
+      'Límites del RIC N°03 (3 % por alimentador, 5 % total) configurables',
+      'Sección mínima sugerida y perfil de caída acumulada',
+      'Guardado de cálculos, Excel e informe con datos del instalador',
+    ],
   },
   {
     slug: 'cortocircuito',
     nombre: 'Corriente de cortocircuito',
-    descripcionCorta: 'Estimación de la corriente de cortocircuito en el punto de instalación.',
+    descripcionCorta: 'Corrientes de falla máximas y mínimas por punto y verificación de protecciones (IEC 60909-0).',
     descripcion:
-      'Estima la corriente de cortocircuito trifásica y monofásica a partir de los datos del transformador o empalme y de la impedancia de los conductores.',
-    caracteristicas: ['Datos de transformador o red', 'Impedancia de alimentadores', 'Verificación de capacidad de ruptura de protecciones'],
+      'Calcula I"k3, I"k2, I"k1 y la corriente de cresta en bornes del transformador o del empalme y al final de cada tramo, y verifica el poder de corte y el disparo magnético de cada protección. Incluye diagrama unifilar y memoria de cálculo.',
+    caracteristicas: [
+      'Transformador propio (con red MT) o nivel de falla del empalme',
+      'Método de las impedancias de IEC 60909-0 con factor KT',
+      'Verificación de poder de corte (Icu) y disparo magnético (curvas B, C, D o regulable)',
+      'Diagrama unifilar, Excel e informe PDF',
+    ],
   },
   {
     slug: 'alumbrado',
     nombre: 'Cálculo de alumbrado',
-    descripcionCorta: 'Diseño de iluminación interior estilo Dialux con vista de grilla del recinto.',
-    descripcion: 'Define las dimensiones del recinto, el tipo de luminaria y el nivel de iluminación objetivo para obtener la cantidad y distribución de luminarias.',
-    caracteristicas: ['Dimensiones del recinto y alturas de trabajo', 'Catálogo de luminarias y reflectancias', 'Vista en grilla de la distribución'],
+    descripcionCorta: 'Alumbrado interior por el método de los lúmenes con mapa de iluminancias y requisitos del RIC N°10.',
+    descripcion:
+      'Determina la cantidad y distribución de luminarias para la iluminancia exigida por el Anexo 10.1 del RIC N°10, verifica Ēm y uniformidad en una malla de cálculo punto a punto, y calcula potencia, VEEI y circuitos de alumbrado.',
+    caracteristicas: [
+      'Requisitos Ēm, UGRL, U0 y Ra del RIC N°10 Anexo 10.1',
+      'Método de los lúmenes + verificación punto a punto (malla EN 12464-1)',
+      'Mapa de iluminancias en planta y circuitos según RIC N°10 §5.1.4',
+      'Guardado de cálculos, Excel e informe PDF',
+    ],
   },
 ];

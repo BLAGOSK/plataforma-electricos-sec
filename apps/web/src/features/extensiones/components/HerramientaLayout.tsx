@@ -1,7 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Calculator, FileDown, FolderInput, RotateCcw } from 'lucide-react';
+import type { MemoriaCalculo } from '@electricos/shared';
 import { Alert, Button, Card, CardBody, CardFooter, CardHeader, EmptyState, useToast } from '@/components/ui';
 import { cn } from '@/utils/cn';
+import { AccionesMemoria } from '../informes/AccionesMemoria';
 
 interface Props {
   entradas: ReactNode;
@@ -22,6 +24,11 @@ interface Props {
   onExportar?: () => void;
   /** Acciones adicionales en la cabecera de resultados (ej. «Agregar al listado»). */
   accionesResultados?: ReactNode;
+  /**
+   * Memoria de cálculo del resultado actual: habilita «Guardar cálculo», «Excel» e «Informe»
+   * (módulo compartido de informes). Con ella, `onExportar` se muestra como «CSV».
+   */
+  memoria?: MemoriaCalculo | null;
 }
 
 /** Estructura común de una herramienta: datos de entrada + resultados (reales o de ejemplo). */
@@ -34,6 +41,7 @@ export function HerramientaLayout({
   onLimpiar,
   onExportar,
   accionesResultados,
+  memoria,
 }: Props) {
   const toast = useToast();
   const [calculado, setCalculado] = useState(false);
@@ -90,14 +98,27 @@ export function HerramientaLayout({
             calculado && (
               <>
                 {accionesResultados}
-                {proyectoNombre && (
-                  <Button size="sm" variant="secondary" icon={FolderInput} onClick={() => toast.info('Función disponible próximamente', `El resultado se adjuntará al proyecto "${proyectoNombre}".`)}>
-                    Guardar en proyecto
-                  </Button>
+                {memoria ? (
+                  <>
+                    <AccionesMemoria memoria={memoria} />
+                    {onExportar && (
+                      <Button size="sm" variant="ghost" icon={FileDown} onClick={onExportar}>
+                        CSV
+                      </Button>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {proyectoNombre && (
+                      <Button size="sm" variant="secondary" icon={FolderInput} onClick={() => toast.info('Función disponible próximamente', `El resultado se adjuntará al proyecto "${proyectoNombre}".`)}>
+                        Guardar en proyecto
+                      </Button>
+                    )}
+                    <Button size="sm" variant="outline" icon={FileDown} onClick={onExportar ?? (() => toast.info('Función disponible próximamente', 'Exportación de la memoria de cálculo a PDF.'))}>
+                      Exportar
+                    </Button>
+                  </>
                 )}
-                <Button size="sm" variant="outline" icon={FileDown} onClick={onExportar ?? (() => toast.info('Función disponible próximamente', 'Exportación de la memoria de cálculo a PDF.'))}>
-                  Exportar
-                </Button>
               </>
             )
           }

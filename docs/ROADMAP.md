@@ -44,11 +44,11 @@ Frontend completo con datos simulados: autenticación por rol, proyectos con con
 
 - Implementar los cálculos como módulos puros con **pruebas unitarias** y casos validados por ingenieros:
   1. Dimensionamiento de conductores (capacidad de corriente, factores de corrección por temperatura y agrupamiento según la normativa vigente). ✅ Implementado en `@electricos/shared` con las tablas Nº4.4, 4.6 y 4.7 del RIC N°04 (ver `docs/extensiones/calculadora-conductores.md`).
-  2. Caída de tensión (monofásica/trifásica, por tramos).
-  3. Corriente de cortocircuito (impedancias de red, transformador y conductores; verificación de poder de corte).
-  4. Cálculo de alumbrado (método de lúmenes y/o cálculo punto por punto, curvas fotométricas IES/LDT, malla de cálculo e isolíneas).
+  2. Caída de tensión (monofásica/trifásica, por tramos). ✅ Implementado según RIC N°03 §5.1.3 (ver `docs/extensiones/caida-cortocircuito-alumbrado.md`).
+  3. Corriente de cortocircuito (impedancias de red, transformador y conductores; verificación de poder de corte). ✅ Implementado con IEC 60909-0.
+  4. Cálculo de alumbrado (método de lúmenes y/o cálculo punto por punto, curvas fotométricas IES/LDT, malla de cálculo e isolíneas). ✅ Lúmenes + punto a punto con requisitos del RIC N°10 Anexo 10.1; pendiente: importar curvas IES/LDT.
   5. Disipación térmica de tableros (IEC TR 60890:2022, ventilación natural/forzada y climatización). ✅ Implementado en `@electricos/shared`.
-- Guardar los resultados en el proyecto y generar la memoria de cálculo en PDF.
+- Guardar los resultados en el proyecto y generar la memoria de cálculo en PDF. ✅ En el navegador (localStorage) con Excel e informe PDF compartidos; pendiente: persistir en la API.
 - Tablas normativas administrables por el administrador, con versionado.
 
 ## Transversal
